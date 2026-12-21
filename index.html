@@ -98,11 +98,11 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
 
-/* ========== VR Mode Fix (Optimized) ========== */
+/* ========== VR Mode Fix (Stereo Aligned) ========== */
 #vrRight{position:fixed;top:0;right:0;width:50%;height:100%;overflow:hidden;z-index:20;display:none;pointer-events:none;background:#000}
 body.vr #vrRight{display:block}
 #vrRight canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-#vrWorld{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#vrWorld{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden;transform:scaleX(-1)}
 #vrWorld > *{transform-origin:center center}
 #vrWorld iframe{background:#111}
 #vrHud{position:absolute;inset:0;pointer-events:none;z-index:25;padding:10px}
@@ -209,7 +209,6 @@ const $ = s => document.querySelector(s);
 const cam = $('#cam'), env = $('#env'), hc = $('#hands'), fxc = $('#fx');
 const hx = hc.getContext('2d'), ex = env.getContext('2d'), fx = fxc.getContext('2d');
 let W = innerWidth, H = innerHeight;
-/* Optimized DPR = 1 for much better FPS in mobile browsers & VR mode */
 const DPR = 1;
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -1104,12 +1103,6 @@ $('#go').addEventListener('click', async () => {
   function syncPanels() {
     if (vw.childElementCount === 0) {
       vw.innerHTML = world.innerHTML;
-      vw.querySelectorAll('iframe').forEach(f => {
-        const box = document.createElement('div');
-        box.style.cssText = 'width:100%;height:100%;display:grid;place-content:center;background:#111827;color:#5ee0ff;font:700 22px system-ui;text-align:center;padding:12px;border-radius:14px;';
-        box.textContent = f.classList.contains('yt') ? '▶ YouTube (Left Eye)' : '🌐 Web Page (Left Eye)';
-        f.replaceWith(box);
-      });
     } else {
       const origPanels = world.querySelectorAll('.panel');
       const copyPanels = vw.querySelectorAll('.panel');
