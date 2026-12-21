@@ -102,6 +102,14 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #start ul{margin:0 0 22px;padding-left:20px;color:#c3cce0}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
+#vrRight{position:fixed;top:0;right:0;width:50%;height:100%;overflow:hidden;z-index:20;display:none;pointer-events:none;background:#000}
+body.vr #vrRight{display:block}
+#vrRight canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#vrWorld{position:absolute;left:0;top:0;width:200%;height:100%;transform:scale(.5);transform-origin:0 0;pointer-events:none}
+#vrWorld iframe{background:#111}
+#vrDiv{position:fixed;top:0;left:50%;width:2px;height:100%;background:#000;z-index:30;display:none}
+body.vr #vrDiv{display:block}
+body.vr #cam,body.vr #gl,body.vr #fx,body.vr #hands,body.vr #world,body.vr #hud{clip-path:inset(0 50% 0 0)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -138,7 +146,7 @@ button.sel{border-color:var(--acc);color:var(--acc)}
     <h3>Browser</h3>
     <div class="row"><input id="wurl" placeholder="Website or search" inputmode="url" autocomplete="off" autocapitalize="off"><button data-act="wOpenUrl">Open</button></div>
     <h3>Screens</h3>
-    <div class="row"><button data-act="recenter">Bring all here</button><button data-act="wx" id="bWx">Hide weather</button><button data-act="clearObj">Remove 3D objects</button><button data-act="skel">Hide hands</button><button data-act="swapLR">Swap left/right</button><button data-act="resetLayout">Reset layout</button><button data-act="beep">Sound test</button></div>
+    <div class="row"><button data-act="recenter">Bring all here</button><button data-act="wx" id="bWx">Hide weather</button><button data-act="clearObj">Remove 3D objects</button><button data-act="skel">Hide hands</button><button data-act="swapLR">Swap left/right</button><button data-act="resetLayout">Reset layout</button><button data-act="vr">VR mode</button><button data-act="beep">Sound test</button></div>
     <h3>Drawings</h3>
     <div class="row"><button data-act="clearDraw">Clear drawings</button><button data-act="keepDraw" id="bKeep">Keep drawings: Off</button></div>
     <h3>Play a YouTube link</h3>
@@ -1070,6 +1078,44 @@ $('#go').addEventListener('click', async () => {
   if (!motionOK) toast('Motion is off, so things will not stay put');
 });
 }
+</script>
+   <div id="vrRight"><canvas id="vrC"></canvas><div id="vrWorld"></div></div>
+<div id="vrDiv"></div>
+<script>
+(() => {
+  const cam = document.getElementById('cam');
+  const srcs = ['gl', 'fx', 'hands'].map(id => document.getElementById(id));
+  const c = document.getElementById('vrC'), x = c.getContext('2d');
+  const vw = document.getElementById('vrWorld');
+  let on = false, tick = 0;
+  function frame(){
+    if (!on) return;
+    const w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+    x.clearRect(0, 0, w, h);
+    if (cam.videoWidth){
+      const s = Math.max(w / cam.videoWidth, h / cam.videoHeight);
+      x.drawImage(cam, (w - cam.videoWidth * s) / 2, (h - cam.videoHeight * s) / 2, cam.videoWidth * s, cam.videoHeight * s);
+    }
+    for (const s of srcs) if (s.width) x.drawImage(s, 0, 0, w, h);
+    if (tick++ % 6 === 0){
+      const world = document.getElementById('world');
+      vw.innerHTML = world.innerHTML;
+      vw.querySelectorAll('iframe').forEach(f => f.removeAttribute('src'));
+    }
+    requestAnimationFrame(frame);
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act="vr"]');
+    if (!b) return;
+    on = !on;
+    document.body.classList.toggle('vr', on);
+    if (on){
+      document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+      frame();
+    }
+  });
+})();
 </script>
 </body>
 </html>
