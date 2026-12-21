@@ -102,14 +102,35 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #start ul{margin:0 0 22px;padding-left:20px;color:#c3cce0}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
+
+/* ========== VR Mode Fix ========== */
 #vrRight{position:fixed;top:0;right:0;width:50%;height:100%;overflow:hidden;z-index:20;display:none;pointer-events:none;background:#000}
 body.vr #vrRight{display:block}
 #vrRight canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-#vrWorld{position:absolute;left:0;top:0;width:200%;height:100%;transform:scale(.5);transform-origin:0 0;pointer-events:none}
+#vrWorld{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#vrWorld > *{transform-origin:0 0}
 #vrWorld iframe{background:#111}
+#vrHud{position:absolute;inset:0;pointer-events:none;z-index:25}
 #vrDiv{position:fixed;top:0;left:50%;width:2px;height:100%;background:#000;z-index:30;display:none}
 body.vr #vrDiv{display:block}
-body.vr #cam,body.vr #gl,body.vr #fx,body.vr #hands,body.vr #world,body.vr #hud{clip-path:inset(0 50% 0 0)}
+
+/* قص وتوسيط العين الشمال بحيث تكون مطابقة لليمين */
+body.vr #cam,
+body.vr #env,
+body.vr #gl,
+body.vr #fx,
+body.vr #hands,
+body.vr #world,
+body.vr #hud {
+  width: 50% !important;
+  right: auto !important;
+  left: 0 !important;
+  clip-path: none !important;
+  overflow: hidden;
+}
+body.vr #hud {
+  padding: 10px !important;
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -194,7 +215,9 @@ gl.setPixelRatio(DPR); gl.setClearColor(0x000000, 0);
 glScene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(800, 1600, 900); glScene.add(sun);
 function resize(){
-  W = innerWidth; H = innerHeight;
+  const isVR = document.body.classList.contains('vr');
+  W = isVR ? Math.floor(innerWidth / 2) : innerWidth;
+  H = innerHeight;
   camera.aspect = W / H; camera.updateProjectionMatrix();
   css.setSize(W, H); gl.setSize(W, H, false);
   for (const c of [hc, env, fxc]){ c.width = W * DPR; c.height = H * DPR; }
@@ -1079,32 +1102,55 @@ $('#go').addEventListener('click', async () => {
 });
 }
 </script>
-   <div id="vrRight"><canvas id="vrC"></canvas><div id="vrWorld"></div></div>
+
+<div id="vrRight">
+  <canvas id="vrC"></canvas>
+  <div id="vrWorld"></div>
+  <div id="vrHud"></div>
+</div>
 <div id="vrDiv"></div>
+
 <script>
 (() => {
   const cam = document.getElementById('cam');
-  const srcs = ['gl', 'fx', 'hands'].map(id => document.getElementById(id));
+  const srcs = ['env', 'gl', 'fx', 'hands'].map(id => document.getElementById(id));
   const c = document.getElementById('vrC'), x = c.getContext('2d');
   const vw = document.getElementById('vrWorld');
+  const vh = document.getElementById('vrHud');
   let on = false, tick = 0;
+
   function frame(){
     if (!on) return;
     const w = c.clientWidth, h = c.clientHeight;
     if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
     x.clearRect(0, 0, w, h);
-    if (cam.videoWidth){
+
+    // 1. نسخ الكاميرا بنفس النسبة بدون مط (مثل object-fit: cover)
+    if (cam.videoWidth && getComputedStyle(cam).opacity !== '0'){
       const s = Math.max(w / cam.videoWidth, h / cam.videoHeight);
       x.drawImage(cam, (w - cam.videoWidth * s) / 2, (h - cam.videoHeight * s) / 2, cam.videoWidth * s, cam.videoHeight * s);
     }
-    for (const s of srcs) if (s.width) x.drawImage(s, 0, 0, w, h);
-    if (tick++ % 6 === 0){
+
+    // 2. نسخ الـ 3D والرسم واليدين (الآن مصدرها أصلاً 50% فرح تنزل متطابقة تماماً)
+    for (const s of srcs){
+      if (s.width && getComputedStyle(s).display !== 'none'){
+        x.drawImage(s, 0, 0, w, h);
+      }
+    }
+
+    // 3. نسخ الشاشات والمنيو للعين اليمين
+    if (tick++ % 4 === 0){
       const world = document.getElementById('world');
       vw.innerHTML = world.innerHTML;
       vw.querySelectorAll('iframe').forEach(f => f.removeAttribute('src'));
+
+      const hud = document.getElementById('hud');
+      vh.innerHTML = hud.innerHTML;
     }
+
     requestAnimationFrame(frame);
   }
+
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act="vr"]');
     if (!b) return;
@@ -1112,7 +1158,11 @@ $('#go').addEventListener('click', async () => {
     document.body.classList.toggle('vr', on);
     if (on){
       document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+      // إجبار المحرك يعيد حساب الحجم (50%) عشان الكاميرا والـ 3D يتوسطوا بكل عين
+      window.dispatchEvent(new Event('resize'));
       frame();
+    } else {
+      window.dispatchEvent(new Event('resize'));
     }
   });
 })();
