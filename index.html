@@ -98,11 +98,11 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
 
-/* ========== VR Mode Fix (Stereo Aligned) ========== */
+/* ========== VR Mode Fix (Unflipped Live Stereo) ========== */
 #vrRight{position:fixed;top:0;right:0;width:50%;height:100%;overflow:hidden;z-index:20;display:none;pointer-events:none;background:#000}
 body.vr #vrRight{display:block}
 #vrRight canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-#vrWorld{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden;transform:scaleX(-1)}
+#vrWorld{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 #vrWorld > *{transform-origin:center center}
 #vrWorld iframe{background:#111}
 #vrHud{position:absolute;inset:0;pointer-events:none;z-index:25;padding:10px}
@@ -1098,7 +1098,7 @@ $('#go').addEventListener('click', async () => {
   const world = document.getElementById('world');
   const hud = document.getElementById('hud');
 
-  let on = false, tick = 0, lastHudHtml = '';
+  let on = false, rafId = 0, lastHudSnapshot = '';
 
   function syncPanels() {
     if (vw.childElementCount === 0) {
@@ -1112,24 +1112,51 @@ $('#go').addEventListener('click', async () => {
         cp.hidden = op.hidden;
         cp.style.transform = op.style.transform;
         cp.style.visibility = op.style.visibility;
+
+        const origClockT = op.querySelector('.t');
+        const copyClockT = cp.querySelector('.t');
+        if (origClockT && copyClockT) copyClockT.textContent = origClockT.textContent;
+
+        const origClockD = op.querySelector('.d');
+        const copyClockD = cp.querySelector('.d');
+        if (origClockD && copyClockD) copyClockD.textContent = origClockD.textContent;
+
+        const origWxT = op.querySelector('.wxT');
+        const copyWxT = cp.querySelector('.wxT');
+        if (origWxT && copyWxT) copyWxT.textContent = origWxT.textContent;
+
+        const origWxI = op.querySelector('.wxI');
+        const copyWxI = cp.querySelector('.wxI');
+        if (origWxI && copyWxI) copyWxI.textContent = origWxI.textContent;
+
+        const origWxC = op.querySelector('.wxC');
+        const copyWxC = cp.querySelector('.wxC');
+        if (origWxC && copyWxC) copyWxC.textContent = origWxC.textContent;
       });
       const origCam = world.querySelector('div > div');
       const copyCam = vw.querySelector('div > div');
       if (origCam && copyCam) copyCam.style.transform = origCam.style.transform;
     }
 
-    const curHtml = hud.innerHTML;
-    if (curHtml !== lastHudHtml) {
-      lastHudHtml = curHtml;
-      vh.innerHTML = curHtml;
+    const chipT = hud.querySelector('#chipT')?.textContent || '';
+    const menuHidden = hud.querySelector('#menu')?.hidden ? '1' : '0';
+    const ringHidden = hud.querySelector('#ring')?.hidden ? '1' : '0';
+    const drawHidden = hud.querySelector('#drawBar')?.hidden ? '1' : '0';
+    const gameHidden = hud.querySelector('#gameBar')?.hidden ? '1' : '0';
+    const scoreT = hud.querySelector('#score')?.textContent || '';
+    const snapKey = [chipT, menuHidden, ringHidden, drawHidden, gameHidden, scoreT].join('|');
+
+    if (vh.childElementCount === 0 || snapKey !== lastHudSnapshot) {
+      lastHudSnapshot = snapKey;
+      vh.innerHTML = hud.innerHTML;
     }
   }
 
   function frame() {
     if (!on) return;
     const scale = 0.75;
-    const w = Math.round(c.clientWidth * scale);
-    const h = Math.round(c.clientHeight * scale);
+    const w = Math.max(1, Math.round(c.clientWidth * scale));
+    const h = Math.max(1, Math.round(c.clientHeight * scale));
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
 
     x.fillStyle = '#000';
@@ -1141,13 +1168,13 @@ $('#go').addEventListener('click', async () => {
     }
 
     for (const s of srcs) {
-      if (s.width && s.style.display !== 'none') {
+      if (s && s.width && s.style.display !== 'none') {
         x.drawImage(s, 0, 0, w, h);
       }
     }
 
-    if (tick++ % 3 === 0) syncPanels();
-    requestAnimationFrame(frame);
+    syncPanels();
+    rafId = requestAnimationFrame(frame);
   }
 
   document.addEventListener('click', e => {
@@ -1157,11 +1184,14 @@ $('#go').addEventListener('click', async () => {
     document.body.classList.toggle('vr', on);
     if (on) {
       vw.innerHTML = '';
-      lastHudHtml = '';
+      vh.innerHTML = '';
+      lastHudSnapshot = '';
       document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
       window.dispatchEvent(new Event('resize'));
-      frame();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(frame);
     } else {
+      cancelAnimationFrame(rafId);
       window.dispatchEvent(new Event('resize'));
     }
   });
