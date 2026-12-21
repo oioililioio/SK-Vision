@@ -89,19 +89,21 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 .sw.sel{border-color:#fff}
 #score{font:700 22px/54px inherit;padding:0 10px}
 #toast{position:absolute;left:50%;top:130px;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:10px 16px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .3s;width:max-content;max-width:88vw;text-align:center}
-#start{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 0%,#12324a 0%,#05070c 60%)}
-#start .card{max-width:440px;text-align:left}
+
+/* ضمان أن شاشة البداية وزر Start فوق كل الطبقات وقابلين للضغط دائماً */
+#start{position:fixed;inset:0;z-index:9999;pointer-events:auto;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 0%,#12324a 0%,#05070c 60%)}
+#start .card{max-width:440px;text-align:left;position:relative;z-index:10000;pointer-events:auto}
 #start h1{font-size:46px;line-height:1.02;margin:0 0 12px;letter-spacing:-.02em}
 #start h1 span{color:var(--acc)}
 #start p{color:#c3cce0;margin:0 0 14px;font-size:17px}
 #start ul{margin:0 0 22px;padding-left:20px;color:#c3cce0}
-#go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
+#go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0;position:relative;z-index:10001;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
 
 /* ========== VR Mode (Chrome Optimized & Live Sync) ========== */
 #vrRight{position:fixed;top:0;right:0;width:50%;height:100%;overflow:hidden;z-index:20;display:none;pointer-events:none;background:#000}
 body.vr #vrRight{display:block}
-#vrRight canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#vrRight canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #vrWorld{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 #vrWorld > div{position:absolute;inset:0;pointer-events:none}
 #vrWorld .panel{pointer-events:none !important}
@@ -195,7 +197,7 @@ body.vr #menu button {
       <li>Hold the phone in one hand, keep your other hand in front of the back camera</li>
       <li>Good light makes hand tracking much better</li>
     </ul>
-    <button id="go">Start</button>
+    <button id="go" type="button">Start</button>
     <div id="st"></div>
   </div>
 </div>
@@ -766,6 +768,7 @@ function twoHandScale(span){
 let touchDrag = false;
 document.addEventListener('dblclick', e => { if (e.target.closest('[data-act],input,iframe')) return; const p = e.target.closest('.panel'); if (p) focusToggle(p._obj); });
 document.addEventListener('pointerdown', e => {
+  if (e.target.closest('#start')) return;
   if (mode === 'game'){ touchTip = [e.clientX, e.clientY]; return; }
   if (e.target.closest('[data-act],input,iframe,#menu,.tbar')) return;
   const p = e.target.closest('.panel');
@@ -1057,9 +1060,13 @@ function loop(now){
 }
 let touchTip = null;
 
-$('#go').addEventListener('click', async () => {
-  const stEl = $('#st'), st = t => stEl.textContent = t;
-  $('#go').disabled = true;
+let started = false;
+async function startApp(){
+  if (started) return;
+  started = true;
+  const stEl = $('#st'), st = t => { if (stEl) stEl.textContent = t; };
+  const goBtn = $('#go');
+  if (goBtn) goBtn.disabled = true;
   try {
     if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function')
       motionOK = (await DeviceOrientationEvent.requestPermission()) === 'granted';
@@ -1074,13 +1081,20 @@ $('#go').addEventListener('click', async () => {
   }
   st('Loading hand tracking (about 8 MB)…');
   try { await loadHands(st); } catch { toast('Hand tracking failed to load. Finger taps still work'); }
-  $('#start').remove();
+  const startOverlay = $('#start');
+  if (startOverlay) startOverlay.remove();
   loadYT('aqz-KE-bpKQ'); loadWeather(); setInterval(loadWeather, 15 * 60 * 1000);
   layout(); requestAnimationFrame(loop);
   addEventListener('pagehide', saveLayout); document.addEventListener('visibilitychange', () => { if (document.hidden) saveLayout(); });
   setTimeout(() => { restoreLayout(); setInterval(saveLayout, 3000); }, 450);
   if (!motionOK) toast('Motion is off, so things will not stay put');
-});
+}
+window.startApp = startApp;
+const goBtn = $('#go');
+if (goBtn) {
+  goBtn.addEventListener('click', startApp);
+  goBtn.addEventListener('touchend', e => { e.preventDefault(); startApp(); }, {passive: false});
+}
 }
 </script>
 
@@ -1312,6 +1326,14 @@ $('#go').addEventListener('click', async () => {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && on) setVR(false);
   });
+
+  // Fallback لضمان عمل كبسة Start حتى مع أي طبقة أو تأخر في ربط الحدث
+  document.addEventListener('click', e => {
+    const startBtn = e.target.closest('#go');
+    if (startBtn && typeof window.startApp === 'function') {
+      window.startApp();
+    }
+  }, true);
 })();
 </script>
 </body>
