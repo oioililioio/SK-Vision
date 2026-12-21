@@ -103,18 +103,17 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
 
-/* ========== VR Mode Fix ========== */
-#vrRight{position:fixed;top:0;right:0;width:50%;height:100%;overflow:hidden;z-index:20;display:none;pointer-events:none;background:#000}
+/* ========== VR Mode Fix (Balanced Stereo + Clear HUD) ========== */
+#vrRight{position:fixed;top:0;left:50%;width:50%;height:100%;overflow:hidden;z-index:20;display:none;pointer-events:none;background:#000}
 body.vr #vrRight{display:block}
 #vrRight canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 #vrWorld{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
-#vrWorld > *{transform-origin:0 0}
 #vrWorld iframe{background:#111}
-#vrHud{position:absolute;inset:0;pointer-events:none;z-index:25}
+#vrHud{position:absolute;inset:0;pointer-events:none;z-index:25;padding:10px}
 #vrDiv{position:fixed;top:0;left:50%;width:2px;height:100%;background:#000;z-index:30;display:none}
 body.vr #vrDiv{display:block}
 
-/* قص وتوسيط العين الشمال بحيث تكون مطابقة لليمين */
+/* Left eye: exact 50% width, centered camera, no clipping bugs */
 body.vr #cam,
 body.vr #env,
 body.vr #gl,
@@ -130,6 +129,57 @@ body.vr #hud {
 }
 body.vr #hud {
   padding: 10px !important;
+}
+/* Compact menu in VR so it fits cleanly inside both lenses */
+body.vr #menu,
+body.vr #vrHud #menu {
+  left: 8px !important;
+  right: 8px !important;
+  bottom: 70px !important;
+  max-width: none !important;
+  padding: 10px !important;
+  border-radius: 18px !important;
+  gap: 6px !important;
+  max-height: calc(100% - 110px) !important;
+}
+body.vr #menu button,
+body.vr #vrHud #menu button {
+  min-height: 36px !important;
+  font-size: 13px !important;
+  padding: 0 12px !important;
+}
+body.vr #menu h3,
+body.vr #vrHud #menu h3 {
+  font-size: 12px !important;
+  margin: 2px 0 0 !important;
+}
+body.vr #menuBtn,
+body.vr #vrHud #menuBtn {
+  min-height: 44px !important;
+  font-size: 14px !important;
+  padding: 0 16px !important;
+  right: 10px !important;
+  bottom: 12px !important;
+}
+body.vr .hudb,
+body.vr #vrHud .hudb {
+  min-height: 44px !important;
+  width: 46px !important;
+  font-size: 18px !important;
+  bottom: 12px !important;
+}
+body.vr #shotBtn,
+body.vr #vrHud #shotBtn {
+  left: 10px !important;
+}
+body.vr #sndBtn,
+body.vr #vrHud #sndBtn {
+  left: 64px !important;
+}
+body.vr #chip,
+body.vr #vrHud #chip {
+  font-size: 11px !important;
+  padding: 5px 10px !important;
 }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -1125,20 +1175,20 @@ $('#go').addEventListener('click', async () => {
     if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
     x.clearRect(0, 0, w, h);
 
-    // 1. نسخ الكاميرا بنفس النسبة بدون مط (مثل object-fit: cover)
+    // 1. Copy camera with exact cover fit
     if (cam.videoWidth && getComputedStyle(cam).opacity !== '0'){
       const s = Math.max(w / cam.videoWidth, h / cam.videoHeight);
       x.drawImage(cam, (w - cam.videoWidth * s) / 2, (h - cam.videoHeight * s) / 2, cam.videoWidth * s, cam.videoHeight * s);
     }
 
-    // 2. نسخ الـ 3D والرسم واليدين (الآن مصدرها أصلاً 50% فرح تنزل متطابقة تماماً)
+    // 2. Copy WebGL, drawings, and hands (already 50% width so 1:1 match)
     for (const s of srcs){
       if (s.width && getComputedStyle(s).display !== 'none'){
         x.drawImage(s, 0, 0, w, h);
       }
     }
 
-    // 3. نسخ الشاشات والمنيو للعين اليمين
+    // 3. Mirror 3D CSS panels and HUD/Menu to the right eye
     if (tick++ % 4 === 0){
       const world = document.getElementById('world');
       vw.innerHTML = world.innerHTML;
@@ -1157,8 +1207,10 @@ $('#go').addEventListener('click', async () => {
     on = !on;
     document.body.classList.toggle('vr', on);
     if (on){
+      // Close menu automatically when entering VR so both eyes start clear
+      const m = document.getElementById('menu');
+      if (m) m.hidden = true;
       document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
-      // إجبار المحرك يعيد حساب الحجم (50%) عشان الكاميرا والـ 3D يتوسطوا بكل عين
       window.dispatchEvent(new Event('resize'));
       frame();
     } else {
