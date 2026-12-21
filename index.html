@@ -671,7 +671,7 @@ const acts = {
   wReload: () => { const f = q(web, '.wf'); if (f.src) f.src = f.src; },
   wClose: () => { web.element.hidden = true; },
   ytHere: () => front(vid), webHere: () => { if (!webHist.length) openWeb('https://en.m.wikipedia.org/wiki/Main_Page'); front(web); },
-  spotify: () => { spInit(); front(sp); toast('First time: press 👆 Touch, then tap Spotify's play button with your finger'); },
+  spotify: () => { spInit(); front(sp); toast('First time: press 👆 Touch, then tap Spotify\'s play button with your finger'); },
   spToggle: () => spCtl ? spCtl.togglePlay() : toast('Spotify is still loading'),
   spBack: () => spCtl && spCtl.seek(Math.max(0, spPos - 15)), spFwd: () => spCtl && spCtl.seek(spPos + 15),
   spList: e => { const u = 'spotify:playlist:' + e.dataset.id; spCtl ? spCtl.loadUri(u) : (spQueued = u); },
@@ -791,8 +791,9 @@ async function loadHands(st){
   const files = await FilesetResolver.forVisionTasks(base + '/wasm');
   const opts = d => ({baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d},
     runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minTrackingConfidence: .5});
-  try { hl = await HandLandmarker.createFromOptions(files, opts('GPU')); }
-  catch { st('GPU busy, using CPU…'); hl = await HandLandmarker.createFromOptions(files, opts('CPU')); }
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+  try { hl = await withTimeout(HandLandmarker.createFromOptions(files, opts('GPU')), 6000); }
+  catch { st('GPU busy or slow, switching to CPU…'); hl = await HandLandmarker.createFromOptions(files, opts('CPU')); }
 }
 let handsPaused = false;
 function track(now){
@@ -1066,8 +1067,8 @@ $('#go').addEventListener('click', async () => {
     st('Opening camera…');
     const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}});
     cam.srcObject = s; await cam.play();
-  } catch {
-    st('Camera blocked. Open this link in your browser and allow camera access.'); $('#go').disabled = false; return;
+  } catch (err) {
+    st('Camera blocked or busy. Continuing without camera…');
   }
   st('Loading hand tracking (about 8 MB)…');
   try { await loadHands(st); } catch { toast('Hand tracking failed to load. Finger taps still work'); }
