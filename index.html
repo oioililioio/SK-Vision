@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>SK Vision</title>
 <link rel="manifest" href="manifest.json">
-<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 <style>
 :root{--acc:#5ee0ff;--glass:rgba(18,20,28,.78);--ink:#f4f7ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -98,15 +98,14 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
 
-/* ========== VR Mode Fix (Unflipped Live Stereo) ========== */
+/* ========== VR Mode Fix (Synced & Aligned) ========== */
 #vrRight{position:fixed;top:0;right:0;width:50%;height:100%;overflow:hidden;z-index:20;display:none;pointer-events:none;background:#000}
 body.vr #vrRight{display:block}
 #vrRight canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 #vrWorld{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
-#vrWorld > *{transform-origin:center center}
-#vrWorld iframe{background:#111}
-#vrHud{position:absolute;inset:0;pointer-events:none;z-index:25;padding:10px}
-#vrDiv{position:fixed;top:0;left:50%;width:2px;height:100%;background:#000;z-index:30;display:none}
+#vrWorld > div{position:absolute;inset:0;pointer-events:none}
+#vrWorld .panel{pointer-events:none !important}
+#vrDiv{position:fixed;top:0;left:50%;width:2px;height:100%;background:#000;z-index:30;display:none;pointer-events:none}
 body.vr #vrDiv{display:block}
 
 body.vr #cam,
@@ -767,14 +766,21 @@ function twoHandScale(span){
 let touchDrag = false;
 document.addEventListener('dblclick', e => { if (e.target.closest('[data-act],input,iframe')) return; const p = e.target.closest('.panel'); if (p) focusToggle(p._obj); });
 document.addEventListener('pointerdown', e => {
+  if (mode === 'game'){ touchTip = [e.clientX, e.clientY]; return; }
   if (e.target.closest('[data-act],input,iframe,#menu,.tbar')) return;
   const p = e.target.closest('.panel');
   if (p) startDrag('panel', p._obj, e.clientX, e.clientY);
   else { const o = objAt(e.clientX, e.clientY); if (!o) return; startDrag('obj', o, e.clientX, e.clientY); }
   touchDrag = true; e.preventDefault();
 });
-document.addEventListener('pointermove', e => { if (drag && touchDrag) dragTo(e.clientX, e.clientY); });
-document.addEventListener('pointerup', () => { if (touchDrag){ endDrag(); touchDrag = false; } });
+document.addEventListener('pointermove', e => {
+  if (touchTip) touchTip = [e.clientX, e.clientY];
+  if (drag && touchDrag) dragTo(e.clientX, e.clientY);
+});
+document.addEventListener('pointerup', () => {
+  touchTip = null;
+  if (touchDrag){ endDrag(); touchDrag = false; }
+});
 
 let hl = null, res = null, lastT = -1, frames = 0, fps = 0, fpsT = performance.now();
 const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
@@ -1050,9 +1056,6 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 let touchTip = null;
-addEventListener('pointerdown', e => { if (mode === 'game') touchTip = [e.clientX, e.clientY]; });
-addEventListener('pointermove', e => { if (touchTip) touchTip = [e.clientX, e.clientY]; });
-addEventListener('pointerup', () => { touchTip = null; });
 
 $('#go').addEventListener('click', async () => {
   const stEl = $('#st'), st = t => stEl.textContent = t;
@@ -1084,7 +1087,6 @@ $('#go').addEventListener('click', async () => {
 <div id="vrRight">
   <canvas id="vrC"></canvas>
   <div id="vrWorld"></div>
-  <div id="vrHud"></div>
 </div>
 <div id="vrDiv"></div>
 
@@ -1094,106 +1096,80 @@ $('#go').addEventListener('click', async () => {
   const srcs = ['env', 'gl', 'fx', 'hands'].map(id => document.getElementById(id));
   const c = document.getElementById('vrC'), x = c.getContext('2d', { alpha: false });
   const vw = document.getElementById('vrWorld');
-  const vh = document.getElementById('vrHud');
   const world = document.getElementById('world');
-  const hud = document.getElementById('hud');
 
-  let on = false, rafId = 0, lastHudSnapshot = '';
+  let on = false, rafId = 0;
 
   function syncPanels() {
-    if (vw.childElementCount === 0) {
+    if (!vw.childElementCount) {
       vw.innerHTML = world.innerHTML;
-    } else {
-      const origPanels = world.querySelectorAll('.panel');
-      const copyPanels = vw.querySelectorAll('.panel');
-      origPanels.forEach((op, i) => {
-        const cp = copyPanels[i];
-        if (!cp) return;
-        cp.hidden = op.hidden;
-        cp.style.transform = op.style.transform;
-        cp.style.visibility = op.style.visibility;
-
-        const origClockT = op.querySelector('.t');
-        const copyClockT = cp.querySelector('.t');
-        if (origClockT && copyClockT) copyClockT.textContent = origClockT.textContent;
-
-        const origClockD = op.querySelector('.d');
-        const copyClockD = cp.querySelector('.d');
-        if (origClockD && copyClockD) copyClockD.textContent = origClockD.textContent;
-
-        const origWxT = op.querySelector('.wxT');
-        const copyWxT = cp.querySelector('.wxT');
-        if (origWxT && copyWxT) copyWxT.textContent = origWxT.textContent;
-
-        const origWxI = op.querySelector('.wxI');
-        const copyWxI = cp.querySelector('.wxI');
-        if (origWxI && copyWxI) copyWxI.textContent = origWxI.textContent;
-
-        const origWxC = op.querySelector('.wxC');
-        const copyWxC = cp.querySelector('.wxC');
-        if (origWxC && copyWxC) copyWxC.textContent = origWxC.textContent;
+      vw.querySelectorAll('iframe').forEach(f => {
+        const box = document.createElement('div');
+        box.style.cssText = 'width:100%;height:100%;display:grid;place-content:center;background:#111827;color:#5ee0ff;font:700 20px system-ui;text-align:center;padding:12px;border-radius:14px;';
+        box.textContent = f.classList.contains('yt') ? '▶ YouTube (Synced)' : '🌐 Web (Synced)';
+        f.replaceWith(box);
       });
-      const origCam = world.querySelector('div > div');
-      const copyCam = vw.querySelector('div > div');
-      if (origCam && copyCam) copyCam.style.transform = origCam.style.transform;
+      vw.querySelectorAll('button,input,a').forEach(el => { el.style.pointerEvents = 'none'; });
     }
-
-    const chipT = hud.querySelector('#chipT')?.textContent || '';
-    const menuHidden = hud.querySelector('#menu')?.hidden ? '1' : '0';
-    const ringHidden = hud.querySelector('#ring')?.hidden ? '1' : '0';
-    const drawHidden = hud.querySelector('#drawBar')?.hidden ? '1' : '0';
-    const gameHidden = hud.querySelector('#gameBar')?.hidden ? '1' : '0';
-    const scoreT = hud.querySelector('#score')?.textContent || '';
-    const snapKey = [chipT, menuHidden, ringHidden, drawHidden, gameHidden, scoreT].join('|');
-
-    if (vh.childElementCount === 0 || snapKey !== lastHudSnapshot) {
-      lastHudSnapshot = snapKey;
-      vh.innerHTML = hud.innerHTML;
+    const origPanels = world.querySelectorAll('.panel');
+    const copyPanels = vw.querySelectorAll('.panel');
+    origPanels.forEach((op, i) => {
+      const cp = copyPanels[i];
+      if (!cp) return;
+      cp.hidden = op.hidden;
+      cp.style.display = op.hidden ? 'none' : '';
+      cp.style.transform = op.style.transform;
+      cp.style.visibility = op.style.visibility;
+      cp.style.opacity = getComputedStyle(op).opacity;
+    });
+    const origRoot = world.querySelector('div > div');
+    const copyRoot = vw.querySelector('div > div');
+    if (origRoot && copyRoot) {
+      copyRoot.style.transform = origRoot.style.transform;
+      copyRoot.style.transformStyle = origRoot.style.transformStyle;
     }
   }
 
   function frame() {
     if (!on) return;
-    const scale = 0.75;
-    const w = Math.max(1, Math.round(c.clientWidth * scale));
-    const h = Math.max(1, Math.round(c.clientHeight * scale));
+    const w = Math.max(1, c.clientWidth);
+    const h = Math.max(1, c.clientHeight);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
 
     x.fillStyle = '#000';
     x.fillRect(0, 0, w, h);
 
-    if (cam.videoWidth && cam.style.opacity !== '0') {
+    if (cam.videoWidth && getComputedStyle(cam).opacity !== '0') {
       const s = Math.max(w / cam.videoWidth, h / cam.videoHeight);
       x.drawImage(cam, (w - cam.videoWidth * s) / 2, (h - cam.videoHeight * s) / 2, cam.videoWidth * s, cam.videoHeight * s);
     }
-
     for (const s of srcs) {
-      if (s && s.width && s.style.display !== 'none') {
-        x.drawImage(s, 0, 0, w, h);
-      }
+      if (s && s.width && getComputedStyle(s).display !== 'none') x.drawImage(s, 0, 0, w, h);
     }
-
     syncPanels();
     rafId = requestAnimationFrame(frame);
   }
 
-  document.addEventListener('click', e => {
-    const b = e.target.closest('[data-act="vr"]');
-    if (!b) return;
-    on = !on;
+  function setVR(state) {
+    on = state;
     document.body.classList.toggle('vr', on);
+    cancelAnimationFrame(rafId);
     if (on) {
       vw.innerHTML = '';
-      vh.innerHTML = '';
-      lastHudSnapshot = '';
-      document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+      document.documentElement.requestFullscreen?.().catch(() => {});
       window.dispatchEvent(new Event('resize'));
-      cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(frame);
     } else {
-      cancelAnimationFrame(rafId);
+      vw.innerHTML = '';
       window.dispatchEvent(new Event('resize'));
     }
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-act="vr"]')) setVR(!on);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && on) setVR(false);
   });
 })();
 </script>
