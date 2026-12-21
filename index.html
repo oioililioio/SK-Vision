@@ -98,7 +98,7 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
 
-/* ========== VR Mode Fix (Synced & Aligned) ========== */
+/* ========== VR Mode (Chrome Optimized & Live Sync) ========== */
 #vrRight{position:fixed;top:0;right:0;width:50%;height:100%;overflow:hidden;z-index:20;display:none;pointer-events:none;background:#000}
 body.vr #vrRight{display:block}
 #vrRight canvas{position:absolute;left:0;top:0;width:100%;height:100%}
@@ -189,9 +189,9 @@ body.vr #menu button {
 <div id="start">
   <div class="card">
     <h1>SK <span>Vision</span></h1>
-    <p>Your phone as a mini mixed-reality headset. Camera passthrough, hand tracking, floating screens, 3D objects and games, all in the browser.</p>
+    <p>Your phone as a mini mixed-reality headset. Camera passthrough, hand tracking, floating screens, 3D objects and games, all in Chrome.</p>
     <ul>
-      <li>Open this in your browser and allow camera, motion and location (for weather)</li>
+      <li>Open this in Google Chrome and allow camera, motion and location (for weather)</li>
       <li>Hold the phone in one hand, keep your other hand in front of the back camera</li>
       <li>Good light makes hand tracking much better</li>
     </ul>
@@ -275,9 +275,9 @@ const info = makePanel(`
   <p><b>Open palm, hold still</b> for the menu</p>`, 400, 'info');
 const web = makePanel(`
   <div class="wbar"><button data-act="wBack">Back</button><button data-act="wReload">Reload</button>
-    <a class="btn wOpen" target="_blank" rel="noopener">Open in Safari</a><button data-act="flat" data-p="web">👆 Touch</button><button data-act="wClose">Close</button></div>
-  <div class="wbox"><iframe class="wf" referrerpolicy="no-referrer"></iframe><div class="wtip">Blank page? That site blocks being opened inside other apps. Tap "Open in Safari".</div></div>
-  <div class="wlinks">${[['Wikipedia','https://en.m.wikipedia.org/wiki/Virtual_reality'],['Maps','https://maps.google.com/maps?q=Coimbatore&output=embed'],['OpenStreetMap','https://www.openstreetmap.org/export/embed.html?bbox=76.90,10.98,77.02,11.06&layer=mapnik'],['Hacker News','https://news.ycombinator.com/'],['Example','https://example.com/']]
+    <a class="btn wOpen" target="_blank" rel="noopener">Open in Chrome</a><button data-act="flat" data-p="web">👆 Touch</button><button data-act="wClose">Close</button></div>
+  <div class="wbox"><iframe class="wf" referrerpolicy="no-referrer"></iframe><div class="wtip">Blank page? That site blocks being opened inside other apps. Tap "Open in Chrome".</div></div>
+  <div class="wlinks">${[['Wikipedia','https://en.m.wikipedia.org/wiki/Virtual_reality'],['Maps','https://maps.google.com/maps?q=Zarqa&output=embed'],['OpenStreetMap','https://www.openstreetmap.org/export/embed.html?bbox=36.05,32.04,36.13,32.11&layer=mapnik'],['Hacker News','https://news.ycombinator.com/'],['Example','https://example.com/']]
     .map(([n, u]) => `<button data-act="wGo" data-u="${u}">${n}</button>`).join('')}</div>`, 720, 'webp', 1300);
 web.element.hidden = true;
 const KROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -380,12 +380,12 @@ const webHist = [];
 function openWeb(u, push = true){
   if (!/^https?:\/\//i.test(u)) u = /\.[a-z]{2,}(\/|$)/i.test(u) && !/\s/.test(u) ? 'https://' + u : 'https://en.m.wikipedia.org/w/index.php?search=' + encodeURIComponent(u);
   if (push) webHist.push(u);
-  q(web, '.wf').src = u; q(web, '.wOpen').href = u; toast('Loading… if it stays blank, tap Open in Safari');
+  q(web, '.wf').src = u; q(web, '.wOpen').href = u; toast('Loading… if it stays blank, tap Open in Chrome');
   if (web.element.hidden) front(web);
 }
-const clock = makePanel(`<div class="clk"><b class="t">--:--</b><span class="d"></span></div>`, 330, 'clockp');
-const wx = makePanel(`<div class="wx"><div class="wxTop"><b class="wxT">--°</b><span class="wxI">⛅</span></div>
-  <div id="wxC" class="wxC">Getting weather…</div><div class="sub wxL"></div><div class="hrs wxH"></div></div>`, 380, 'wxp');
+const clock = makePanel(`<div class="clk"><b class="t" data-time="true">--:--</b><span class="d" data-date="true"></span></div>`, 330, 'clockp');
+const wx = makePanel(`<div class="wx"><div class="wxTop"><b class="wxT temp" data-wx="true">--°</b><span class="wxI">⛅</span></div>
+  <div id="wxC" class="wxC" data-weather="true">Getting weather…</div><div class="sub wxL"></div><div class="hrs wxH"></div></div>`, 380, 'wxp');
 
 function tickClock(){
   const d = new Date();
@@ -659,7 +659,7 @@ const acts = {
   menu: () => toggleMenu(), close: () => toggleMenu(false),
   play: () => ytCmd(ytState === 1 ? 'pauseVideo' : 'playVideo'),
   back: () => ytCmd('seekTo', [Math.max(0, ytTime - 10), true]),
-  fwd: () => ytCmd('seekTo', [ytTime + 10, true]),
+  fwd: () => ytCmd('seekTo', [ytTime + 10), true]),
   mute: () => { ytCmd(muted ? 'unMute' : 'mute'); muted = !muted; syncBtns(); if (!muted) toast('Silent? Tap the Unmute button on the video itself once with your finger'); },
   closer: () => resizeP(vid, 0.82), farther: () => resizeP(vid, 1.22),
   room: () => setWorld('room'), space: () => setWorld('space'),
@@ -1094,58 +1094,163 @@ $('#go').addEventListener('click', async () => {
 (() => {
   const cam = document.getElementById('cam');
   const srcs = ['env', 'gl', 'fx', 'hands'].map(id => document.getElementById(id));
-  const c = document.getElementById('vrC'), x = c.getContext('2d', { alpha: false });
-  const vw = document.getElementById('vrWorld');
+  const c = document.getElementById('vrC');
+  const x = c.getContext('2d', { alpha: false });
   const world = document.getElementById('world');
+  const vrWorld = document.getElementById('vrWorld');
 
-  let on = false, rafId = 0;
+  const BROWSER_TARGET = 'chrome';
+  const LIVE_SELECTOR = [
+    '.clockp', '.wxp', '.datep', '.timep',
+    '.clock', '.time', '.date', '.day', '.wx', '.weather', '.temp',
+    '.clk', '.t', '.d', '.wxTop', '.wxT', '.wxI', '.wxC', '.wxL', '.wxH',
+    '[data-clock]', '[data-time]', '[data-date]', '[data-wx]', '[data-weather]'
+  ].join(', ');
 
-  function buildVrMirror() {
-    vw.innerHTML = world.innerHTML;
-    vw.querySelectorAll('button, input, a').forEach(el => {
-      el.style.pointerEvents = 'none';
-    });
-    vw.querySelectorAll('iframe').forEach(f => {
-      const box = document.createElement('div');
-      box.style.cssText = 'width:100%;height:100%;display:grid;place-content:center;background:#111827;color:#5ee0ff;font:700 20px system-ui;text-align:center;padding:12px;border-radius:14px;';
-      box.textContent = f.classList.contains('yt') ? '▶ YouTube' : '🌐 Web';
-      f.replaceWith(box);
-    });
-  }
+  let on = false, rafId = 0, lastYtSrc = '', lastSyncT = 0;
+  let rightYt = null;
 
-  function syncPanels() {
-    const origRoot = world.firstElementChild;
-    const copyRoot = vw.firstElementChild;
-    if (!origRoot || !copyRoot) {
-      buildVrMirror();
+  function enterChromeFullscreen(el) {
+    if (BROWSER_TARGET === 'chrome' && el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
       return;
     }
+    const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fn) {
+      try {
+        const res = fn.call(el);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch (_) {}
+    }
+  }
 
-    copyRoot.style.width = origRoot.style.width;
-    copyRoot.style.height = origRoot.style.height;
-    copyRoot.style.perspective = origRoot.style.perspective;
+  function normalizeYtUrl(rawSrc) {
+    const u = new URL(rawSrc);
+    u.searchParams.set('mute', '1');
+    u.searchParams.set('enablejsapi', '1');
+    if (window.location.origin && window.location.origin.startsWith('http')) {
+      u.searchParams.set('origin', window.location.origin);
+    }
+    return u.toString();
+  }
 
-    const origCam = origRoot.firstElementChild;
-    const copyCam = copyRoot.firstElementChild;
-    if (origCam && copyCam) {
-      copyCam.style.transform = origCam.style.transform;
-      copyCam.style.transformStyle = origCam.style.transformStyle;
-      copyCam.style.width = origCam.style.width;
-      copyCam.style.height = origCam.style.height;
+  function sendToRightYT(func, args = []) {
+    if (rightYt && rightYt.contentWindow) {
+      rightYt.contentWindow.postMessage(
+        JSON.stringify({ event: 'command', func, args }),
+        '*'
+      );
+    }
+  }
+
+  window.addEventListener('message', e => {
+    if (!on || !/youtube\.com|youtube-nocookie\.com/.test(e.origin)) return;
+    let d;
+    try {
+      d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+    } catch {
+      return;
+    }
+    const info = d && d.info;
+    if (!info || typeof info !== 'object') return;
+
+    if ('playerState' in info) {
+      if (info.playerState === 1) sendToRightYT('playVideo');
+      if (info.playerState === 2) sendToRightYT('pauseVideo');
     }
 
-    const origPanels = world.querySelectorAll('.panel');
-    const copyPanels = vw.querySelectorAll('.panel');
-    for (let i = 0; i < origPanels.length; i++) {
-      const op = origPanels[i];
-      const cp = copyPanels[i];
-      if (!cp) continue;
-      cp.hidden = op.hidden;
-      cp.style.display = op.hidden ? 'none' : '';
-      cp.style.transform = op.style.transform;
-      cp.style.visibility = op.style.visibility;
-      cp.style.opacity = getComputedStyle(op).opacity;
-      cp.className = op.className;
+    if ('currentTime' in info && rightYt) {
+      const now = performance.now();
+      if (now - lastSyncT > 1500) {
+        lastSyncT = now;
+        sendToRightYT('seekTo', [info.currentTime, true]);
+      }
+    }
+  });
+
+  function syncLiveWidgets(srcEl, dstEl) {
+    const sNodes = srcEl.querySelectorAll(LIVE_SELECTOR);
+    const dNodes = dstEl.querySelectorAll(LIVE_SELECTOR);
+    const len = Math.min(sNodes.length, dNodes.length);
+    for (let i = 0; i < len; i++) {
+      const sn = sNodes[i];
+      const dn = dNodes[i];
+      if (sn.querySelector('iframe')) continue;
+      if (sn.children.length === 0) {
+        if (dn.textContent !== sn.textContent) dn.textContent = sn.textContent;
+      } else if (dn.innerHTML !== sn.innerHTML) {
+        dn.innerHTML = sn.innerHTML;
+      }
+      dn.hidden = sn.hidden;
+      dn.className = sn.className;
+    }
+  }
+
+  function bindRightYt(srcYt) {
+    if (!rightYt || !srcYt || !srcYt.src) return;
+    lastYtSrc = srcYt.src;
+    rightYt.src = normalizeYtUrl(srcYt.src);
+    rightYt.onload = () => {
+      rightYt.contentWindow?.postMessage(
+        JSON.stringify({ event: 'listening', id: 2, channel: 'widget' }),
+        '*'
+      );
+      sendToRightYT('mute');
+    };
+  }
+
+  function mirrorWorld() {
+    const inner = world.firstElementChild;
+    if (!inner) return;
+
+    if (!vrWorld.firstElementChild) {
+      const clone = inner.cloneNode(true);
+      clone.style.pointerEvents = 'none';
+      clone.querySelectorAll('a, button, input, select, textarea').forEach(el => {
+        el.style.pointerEvents = 'none';
+      });
+
+      rightYt = clone.querySelector('iframe.yt');
+      const srcYt = world.querySelector('iframe.yt');
+      if (rightYt && srcYt) {
+        bindRightYt(srcYt);
+      }
+      vrWorld.appendChild(clone);
+    } else {
+      const srcYt = world.querySelector('iframe.yt');
+      if (srcYt && srcYt.src && srcYt.src !== lastYtSrc && rightYt) {
+        bindRightYt(srcYt);
+      }
+    }
+
+    const dst = vrWorld.firstElementChild;
+    dst.style.cssText = inner.style.cssText + ';pointer-events:none;';
+
+    const srcCam = inner.firstElementChild;
+    const dstCam = dst.firstElementChild;
+    if (srcCam && dstCam) {
+      dstCam.style.cssText = srcCam.style.cssText;
+      const sPanels = srcCam.children;
+      const dPanels = dstCam.children;
+      for (let i = 0; i < sPanels.length && i < dPanels.length; i++) {
+        const sp = sPanels[i];
+        const dp = dPanels[i];
+        dp.style.cssText = sp.style.cssText;
+        dp.hidden = sp.hidden;
+        dp.className = sp.className;
+
+        const isLivePanel =
+          sp.classList.contains('clockp') ||
+          sp.classList.contains('wxp') ||
+          sp.classList.contains('datep') ||
+          /clock|time|date|wx|weather|temp/i.test(sp.className);
+
+        if (isLivePanel && !sp.querySelector('iframe')) {
+          if (dp.innerHTML !== sp.innerHTML) dp.innerHTML = sp.innerHTML;
+        } else {
+          syncLiveWidgets(sp, dp);
+        }
+      }
     }
   }
 
@@ -1161,7 +1266,7 @@ $('#go').addEventListener('click', async () => {
     x.fillStyle = '#000';
     x.fillRect(0, 0, w, h);
 
-    if (cam.videoWidth && getComputedStyle(cam).opacity !== '0') {
+    if (cam && cam.videoWidth && getComputedStyle(cam).opacity !== '0') {
       const s = Math.max(w / cam.videoWidth, h / cam.videoHeight);
       x.drawImage(
         cam,
@@ -1178,7 +1283,7 @@ $('#go').addEventListener('click', async () => {
       }
     }
 
-    syncPanels();
+    mirrorWorld();
     rafId = requestAnimationFrame(frame);
   }
 
@@ -1186,13 +1291,16 @@ $('#go').addEventListener('click', async () => {
     on = state;
     document.body.classList.toggle('vr', on);
     cancelAnimationFrame(rafId);
+    vrWorld.innerHTML = '';
+    rightYt = null;
+    lastYtSrc = '';
+    lastSyncT = 0;
+
     if (on) {
-      buildVrMirror();
-      document.documentElement.requestFullscreen?.().catch(() => {});
+      enterChromeFullscreen(document.documentElement);
       window.dispatchEvent(new Event('resize'));
       rafId = requestAnimationFrame(frame);
     } else {
-      vw.innerHTML = '';
       window.dispatchEvent(new Event('resize'));
     }
   }
