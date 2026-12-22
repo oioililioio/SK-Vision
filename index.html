@@ -69,7 +69,7 @@ button.flash{transform:scale(.92);background:var(--acc);color:#001018}
 .pctl button{width:80px;min-height:80px;padding:0;font-size:40px;background:var(--glass);touch-action:manipulation}
 #flatBar{top:auto;bottom:max(92px,calc(env(safe-area-inset-bottom) + 84px))}
 #ring{position:absolute;left:0;top:0;width:0;height:0;pointer-events:auto;will-change:transform}
-.app{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;min-height:0;padding:0;border-radius:50%;font-size:26px;border:2px solid rgba(255,255,255,.3);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:pop .35s cubic-bezier(.2,1.4,.4,1) both;touch-action:manipulation}
+.app{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;min-height:0;padding:0;border-radius:50%;font-size:22px;border:2px solid rgba(255,255,255,.3);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:pop .35s cubic-bezier(.2,1.4,.4,1) both;touch-action:manipulation}
 .app span{display:none;position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 1px 4px #000}
 .rclose{width:52px;height:52px;margin:-26px 0 0 -26px;font-size:22px}
 .app.hover{transform:scale(1.18);border-color:#fff;z-index:2}.app.hover span{display:block;font-size:15px;background:rgba(0,0,0,.7);padding:3px 8px;border-radius:8px}
@@ -137,9 +137,11 @@ body.vr #world{opacity:1 !important;visibility:visible !important;pointer-events
 body.vr #hud{opacity:1 !important;right:50%;overflow:hidden;z-index:23}
 body.vr #ring,body.vr #toast,#vrStage .eye #ring{visibility:visible}
 /* أيقونات واضحة */
-body.vr #ring::before,#vrStage .eye #ring::before{content:"";position:absolute;left:-190px;top:-190px;width:380px;height:380px;border-radius:50%;background:rgba(0,0,0,.72)}
+body.vr #ring::before,#vrStage .eye #ring::before{content:"";position:absolute;left:-122px;top:-122px;width:244px;height:244px;border-radius:50%;background:rgba(0,0,0,.72)}
 body.vr .app,#vrStage .app{border:3px solid #fff;box-shadow:none;animation:none;text-shadow:0 2px 3px #000}
 body.vr:has(#ring:not([hidden])) #vrHud .vbtns{display:none}
+body.vr #ring,#vrStage #ring{--rk:.76}
+body.vr .app,#vrStage .app{width:36px;height:36px;margin:-18px 0 0 -18px;font-size:17px;border-width:2px}
 /* تخفيف الحمل */
 body.vr *{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 body.vr .panel{box-shadow:none;background:#12141c;transition:none}
@@ -182,7 +184,7 @@ body.vr-switching *::after{
   <div id="ring" hidden></div>
   <div id="menu" hidden>
     <h3>Play</h3>
-    <div class="row"><button data-act="draw">Air draw</button><button data-act="game">Pop game</button><button data-act="obj">Add 3D object</button><button data-act="stHere">Stocks</button></div>
+    <div class="row"><button data-act="draw">Air draw</button><button data-act="obj">Add 3D object</button><button data-act="stHere">Stocks</button></div>
     <h3>World</h3>
     <div class="row"><button data-act="room" id="bRoom" class="sel">My room</button><button data-act="space" id="bSpace">Space</button></div>
     <h3>PS5 cast</h3>
@@ -337,6 +339,25 @@ const web = makePanel(`
   <div class="wlinks">${[['Wikipedia','https://en.m.wikipedia.org/wiki/Virtual_reality'],['Maps','https://maps.google.com/maps?q=Zarqa&output=embed'],['OpenStreetMap','https://www.openstreetmap.org/export/embed.html?bbox=36.05,32.04,36.13,32.11&layer=mapnik'],['Hacker News','https://news.ycombinator.com/'],['Example','https://example.com/']]
     .map(([n, u]) => `<button data-act="wGo" data-u="${u}">${n}</button>`).join('')}</div>`, 720, 'webp', 1300);
 web.element.hidden = true;
+/* قائمة عائمة لـ Instagram و X و Netflix */
+const appP = makePanel(`<h2></h2>
+  <div class="wlinks appAcc"></div>
+  <div class="wbar appForm"><input class="appIn" placeholder="اسم الحساب" autocomplete="off" autocapitalize="off"><button data-act="appGo">عرض</button></div>
+  <p class="appNote" dir="rtl"></p>
+  <div class="wbox appBox"><iframe class="appF" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <div class="wlinks"><button data-act="flat" data-p="appP">👆 Touch</button><button data-act="extGo">فتح بصفحة منفصلة</button><button data-act="extClose">إغلاق</button></div>`, 620, 'info', 1300);
+const SITES = {
+  Instagram: {list: ['natgeo', 'nasa', 'instagram'], url: n => `https://www.instagram.com/${n}/embed`, note: 'حسابات عامة فقط، مش صفحتك الشخصية.'},
+  X: {list: ['NASA', 'BBCBreaking', 'X'], url: n => `https://syndication.twitter.com/srv/timeline-profile/screen-name/${n}`, note: 'حسابات عامة فقط، وممكن X يرجّعها فاضية أحياناً.'},
+  Netflix: {note: 'Netflix بمنع عرضه جوا أي تطبيق تاني، عشان هيك ما بقدر يطلع هون.'}
+};
+let site = 'Instagram';
+function showAccount(n){
+  n = n.trim().replace(/^@/, '');
+  if (!/^[\w.]+$/.test(n)) return toast('اكتب اسم حساب صحيح');
+  q(appP, '.appF').src = SITES[site].url(n);
+}
+appP.element.hidden = true;
 const KROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const kb = makePanel(`<div class="kout"><span class="ktext"></span><i class="kcar"></i></div>
   ${KROWS.map(r => `<div class="krow">${[...r].map(c => `<button class="key" data-act="key" data-k="${c}">${c}</button>`).join('')}</div>`).join('')}
@@ -435,7 +456,7 @@ const kShow = () => { q(kb, '.ktext').textContent = kText; };
 function front(o, yOff = 0, yaw = 0){ o.element.hidden = false; toggleMenu(false); const d = fwd().applyAxisAngle(UP, yaw); d.y += yOff; place(o, d.normalize(), o.userData.dist); }
 const webHist = [];
 function openWeb(u, push = true){
-  if (!/^https?:\/\//i.test(u)) u = /\.[a-z]{2,}(\/|$)/i.test(u) && !/\s/.test(u) ? 'https://' + u : 'https://en.m.wikipedia.org/w/index.php?search=' + encodeURIComponent(u);
+  if (!/^https?:\/\//i.test(u)) u = /\.[a-z]{2,}(\/|$)/i.test(u) && !/\s/.test(u) ? 'https://' + u : 'https://www.google.com/search?igu=1&q=' + encodeURIComponent(u);
   if (push) webHist.push(u);
   q(web, '.wf').src = u; q(web, '.wOpen').href = u; toast('Loading… if it stays blank, tap Open in Chrome');
   if (web.element.hidden) front(web);
@@ -503,7 +524,7 @@ function loadYT(id){
   syncBtns();
 }
 addEventListener('message', e => {
-  if (!/youtube/.test(e.origin)) return;
+  if (!/youtube/.test(e.origin) || e.source !== yt().contentWindow) return;
   let d; try { d = JSON.parse(e.data); } catch { return; }
   const i = d && d.info; if (!i || typeof i !== 'object') return;
   if ('playerState' in i) ytState = i.playerState;
@@ -697,14 +718,14 @@ const menu = $('#menu');
 const APPS = [
   ['YouTube', '▶', '#ff2d2d', 'ytHere'], ['Browser', '🌐', '#3d7cff', 'webHere'], ['Spotify', '♫', '#1db954', 'spotify'],
   ['Maps', '📍', '#34a853', 'maps'], ['Keyboard', '⌨', '#6c7385', 'kb'], ['Draw', '✎', '#ff4f9a', 'draw'],
-  ['Pop game', '🎈', '#ffb020', 'game'], ['3D', '🧊', '#14b8d6', 'obj'], ['Space', '✦', '#6b4cff', 'worldT'],
+  ['3D', '🧊', '#14b8d6', 'obj'], ['Space', '✦', '#6b4cff', 'worldT'],
   ['Weather', '☀', '#f5a623', 'wxHere'], ['Instagram', '◎', '#d62976', 'ext', 'https://instagram.com'],
   ['X', '𝕏', '#222', 'ext', 'https://x.com'], ['Stocks', '📈', '#0f9d58', 'stHere'], ['Netflix', 'N', '#e50914', 'ext', 'https://www.netflix.com'], ['Snapshot', '📸', '#ff7a1a', 'snap'], ['PS5', '🎮', '#2f5bd3', 'psHere'], ['Settings', '⚙', '#555b6e', 'menu']
 ];
 const ringEl = $('#ring');
 ringEl.innerHTML = APPS.map(([n, ic, c, a, u], i) => {
-  const ang = -Math.PI / 2 + i * Math.PI * 2 / APPS.length, R = 152;
-  return `<button class="app" data-act="${a}" ${u ? `data-u="${u}"` : ''} style="left:${(Math.cos(ang) * R).toFixed(1)}px;top:${(Math.sin(ang) * R).toFixed(1)}px;background:${c};animation-delay:${i * 18}ms">${ic}<span>${n}</span></button>`;
+  const ang = -Math.PI / 2 + i * Math.PI * 2 / APPS.length, R = 128;
+  return `<button class="app" data-act="${a}" ${u ? `data-u="${u}"` : ''} style="left:calc(${(Math.cos(ang) * R).toFixed(1)}px * var(--rk, 1));top:calc(${(Math.sin(ang) * R).toFixed(1)}px * var(--rk, 1));background:${c};animation-delay:${i * 18}ms">${ic}<span>${n}</span></button>`;
 }).join('') + `<button class="app rclose" data-act="ringClose" style="left:0;top:0;background:rgba(0,0,0,.55)">✕<span>Close</span></button>`;
 function showRing(x, y){
   ringOn = true; ringKeep = 3.5; ringEl.hidden = false;
@@ -712,7 +733,7 @@ function showRing(x, y){
 }
 function hideRing(){ ringOn = false; ringEl.hidden = true; }
 function ringAt(x, y, k = .35){
-  const R = Math.min(185, W * .35);
+  const R = document.body.classList.contains('vr') ? 122 : Math.min(160, W * .35);
   x = Math.min(Math.max(x, R), W - R);
   y = Math.min(Math.max(y, R + 40), H - R - 20);
   ringX += (x - ringX) * k; ringY += (y - ringY) * k;
@@ -744,7 +765,18 @@ const acts = {
   maps: () => { openWeb('https://maps.google.com/maps?q=Zarqa&output=embed'); front(web); },
   kb: () => front(kb, -.12), wxHere: () => { front(wx); $('#bWx').textContent = 'Hide weather'; },
   worldT: () => setWorld(world === 'room' ? 'space' : 'room'),
-  ext: e => { const w = window.open(e.dataset.u, '_blank'); if (!w) toast('Tap that icon with your finger to open it'); },
+  ext: e => { const u = e.dataset.u; site = u.includes('netflix') ? 'Netflix' : u.includes('instagram') ? 'Instagram' : 'X';
+    const c = SITES[site], f = q(appP, '.appF');
+    q(appP, 'h2').textContent = site; q(appP, '.appNote').textContent = c.note;
+    q(appP, '[data-act="extGo"]').dataset.u = u;
+    q(appP, '.appForm').style.display = q(appP, '.appBox').style.display = c.list ? '' : 'none';
+    q(appP, '.appAcc').innerHTML = (c.list || []).map(n => `<button data-act="appAcc" data-u="${n}">@${n}</button>`).join('');
+    f.removeAttribute('src'); if (c.list) showAccount(c.list[0]);
+    front(appP); },
+  appAcc: e => showAccount(e.dataset.u),
+  appGo: () => showAccount(q(appP, '.appIn').value),
+  extGo: e => { const w = window.open(e.dataset.u, '_blank'); if (!w) toast('Tap the button with your finger to open it'); },
+  extClose: () => { appP.element.hidden = true; q(appP, '.appF').removeAttribute('src'); },
   key: e => { kText += e.dataset.k; kShow(); }, bksp: () => { kText = kText.slice(0, -1); kShow(); },
   kClear: () => { kText = ''; kShow(); }, kClose: () => { kb.element.hidden = true; },
   kGo: () => { if (!kText.trim()) return toast('Type something first'); openWeb(kText.trim()); front(web); },
@@ -1016,7 +1048,7 @@ function handle(dt){
 /* ================= Layout persistence ================= */
 const LKEY = 'skv-layout-v1';
 let keepDraw = false; try { keepDraw = localStorage.getItem('skv-keepdraw') === '1'; } catch {}
-const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps};
+const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps, appP};
 for (const o of panels) if (o !== vid) o.element.insertAdjacentHTML('beforeend', '<div class="pctl"><button data-act="pSmall" aria-label="Smaller">−</button><button data-act="pBig" aria-label="Bigger">+</button></div>');
 let homeYaw = 0;
 const yawOf = v => Math.atan2(-v.x, -v.z);
@@ -1078,7 +1110,7 @@ function flatOff(){
 }
 
 /* ================= Snapshot ================= */
-const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: '🎮 PS5'};
+const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: '🎮 PS5', appP: 'Social'};
 function snapshot(){
   const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR;
   const x = c.getContext('2d'); x.scale(DPR, DPR);
@@ -1203,27 +1235,46 @@ if (goBtn){
   function sendToRightYT(func, args = []){
     yts.forEach(f => f.contentWindow?.postMessage(JSON.stringify({event:'command', func, args}), '*'));
   }
+  const L = {t: 0, at: 0, state: -1}, R = {t: 0, at: 0, state: -1, rate: 1};
+  let lead = 0.3, seekAt = 0, check = false;
+  const timeNow = p => p.t + (p.state === 1 ? (performance.now() - p.at) / 1000 : 0);
   window.addEventListener('message', e => {
-    if (!on || e.source !== world.querySelector('iframe.yt')?.contentWindow || !/youtube\.com|youtube-nocookie\.com/.test(e.origin)) return;
+    if (!on || !/youtube/.test(e.origin)) return;
+    const p = e.source === world.querySelector('iframe.yt')?.contentWindow ? L
+            : e.source === yts[0]?.contentWindow ? R : null;
+    if (!p) return;
     let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
     const info = d && d.info; if (!info || typeof info !== 'object') return;
-    if ('playerState' in info){
-      if (info.playerState === 1) sendToRightYT('playVideo');
-      if (info.playerState === 2) sendToRightYT('pauseVideo');
-    }
-    if ('currentTime' in info && yts.length){
-      const t = info.currentTime;
-      if (Math.abs((yts[0]._lastSeek ?? t) - t) > 1.2) sendToRightYT('seekTo', [t, true]);
-      yts[0]._lastSeek = t;
-    }
+    if ('currentTime' in info){ p.t = info.currentTime; p.at = performance.now(); }
+    if ('playerState' in info){ p.state = info.playerState; p.at = performance.now(); }
   });
+  function setRate(r){ if (R.rate !== r){ R.rate = r; sendToRightYT('setPlaybackRate', [r]); } }
+  setInterval(() => {
+    if (!on || !yts.length || !L.at) return;
+    const now = performance.now();
+    if (L.state === 2){
+      if (R.state === 1) sendToRightYT('pauseVideo');
+      if (Math.abs(L.t - R.t) > 0.2 && now - seekAt > 1500){ seekAt = now; sendToRightYT('seekTo', [L.t, true]); }
+      return;
+    }
+    if (L.state !== 1) return;
+    if (R.state !== 1){ sendToRightYT('playVideo'); return; }
+    if (now - seekAt < 2500) return;           // ننتظر التحميل بعد القفزة
+    const drift = timeNow(R) - timeNow(L);      // سالب = اليمين متأخر
+    if (check){ check = false; lead = Math.min(3, Math.max(0, lead - drift)); }
+    if (Math.abs(drift) > 1){
+      setRate(1); seekAt = now; check = true;
+      sendToRightYT('seekTo', [timeNow(L) + lead, true]);
+    } else if (Math.abs(drift) > 0.12) setRate(drift < 0 ? 1.25 : 0.75);
+    else setRate(1);
+  }, 250);
   function bindYts(srcYt){
     if (!yts.length || !srcYt || !srcYt.src) return;
     const norm = normalizeYtUrl(srcYt.src);
     if (norm === lastYtSrc) return;
     lastYtSrc = norm;
+    R.at = 0; R.state = -1; R.rate = 1; seekAt = 0; check = false;
     yts.forEach(f => {
-      f._lastSeek = undefined;
       f.onload = () => {
         f.contentWindow?.postMessage(JSON.stringify({event:'listening', id:2, channel:'widget'}), '*');
         sendToRightYT('mute');
@@ -1243,7 +1294,9 @@ if (goBtn){
       return {box, root};
     });
     yts = eyes.map(e => e.root.querySelector('iframe.yt')).filter(Boolean);
-    bindYts(world.querySelector('iframe.yt'));
+    const main = world.querySelector('iframe.yt');
+    main?.contentWindow?.postMessage(JSON.stringify({event:'listening', id:1, channel:'widget'}), '*');
+    bindYts(main);
   }
   function removeClones(){
     eyes.forEach(e => e.box.remove());
@@ -1269,7 +1322,7 @@ if (goBtn){
     if (!inner || !eyes.length) return;
     syncRing();
     /* قائمة العناصر بتنحفظ وبتتحدث كل نص ثانية تقريباً */
-    if (tick++ % 15 === 0 || dst[0] !== eyes[0].root){
+    if (tick++ % 30 === 0 || dst[0] !== eyes[0].root){
       src = [inner, ...inner.querySelectorAll('*')];
       dst = [eyes[0].root, ...eyes[0].root.querySelectorAll('*')];
       if (dst.length !== src.length){ buildClone(); return; }
@@ -1280,6 +1333,10 @@ if (goBtn){
       if (!s.style) continue;
       syncNode(s, d);
       if (tick % 3) continue;
+      if (s.tagName === 'IFRAME' && !s.classList.contains('yt')){
+        const u = s.getAttribute('src');
+        if (d.getAttribute('src') !== u){ u ? d.setAttribute('src', u) : d.removeAttribute('src'); }
+      }
       if (s.tagName === 'CANVAS'){
         if (d.width !== s.width || d.height !== s.height){ d.width = s.width; d.height = s.height; }
         if (s.width && s.height && s.offsetParent) d.getContext('2d').drawImage(s, 0, 0);
@@ -1294,6 +1351,7 @@ if (goBtn){
   function renderVR(now = 0){
     if (!on) return;
     rafId = requestAnimationFrame(renderVR);
+    syncClone();
     if (now - lastDraw < 30) return;
     lastDraw = now;
     const dpr = 1;
@@ -1310,7 +1368,6 @@ if (goBtn){
     if (shift) drawEyeComposite(w - eyeW, eyeW, h, shift);
     else vctx.drawImage(vrC, 0, 0, eyeW, h, w - eyeW, 0, eyeW, h);
 
-    syncClone();
     eyes.forEach(e => { e.box.style.translate = shift + 'px 0'; });
     world.style.translate = -shift + 'px 0';
   }
@@ -1345,7 +1402,6 @@ if (goBtn){
       <h3>Play</h3>
       <div class="row">
         <button data-act="draw">Air draw</button>
-        <button data-act="game">Pop game</button>
         <button data-act="obj">Add 3D object</button>
       </div>
       <h3>World</h3>
