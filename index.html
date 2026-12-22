@@ -142,6 +142,11 @@ body.vr .app,#vrStage .app{border:3px solid #fff;box-shadow:none;animation:none;
 body.vr:has(#ring:not([hidden])) #vrHud .vbtns{display:none}
 body.vr #ring,#vrStage #ring{--rk:.76}
 body.vr .app,#vrStage .app{width:36px;height:36px;margin:-18px 0 0 -18px;font-size:17px;border-width:2px}
+#padCur{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000;pointer-events:none;z-index:9}
+#padCur[hidden]{display:none}
+#padCur.hot{border-color:#5ee0ff}
+#padCur.down{background:#5ee0ff}
+body.vr #padCur,#vrStage .eye #padCur{visibility:visible}
 /* تخفيف الحمل */
 body.vr *{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 body.vr .panel{box-shadow:none;background:#12141c;transition:none}
@@ -991,8 +996,71 @@ function drawHand(P, size){
     hx.fillStyle = '#001018'; hx.font = '700 15px -apple-system,system-ui,sans-serif'; hx.textAlign = 'center'; hx.textBaseline = 'middle'; hx.fillText(P.side, x, y + 1);
   }
 }
+/* ================= يد PS4 (Gamepad API) ================= */
+const padCur = document.createElement('div'); padCur.id = 'padCur'; padCur.hidden = true; $('#hud').appendChild(padCur);
+let padPrev = [], padUntil = 0, padDown = false, padVol = 100;
+let padBlocked = false;
+function getPad(){
+  if (padBlocked) return null;
+  try { return [...(navigator.getGamepads?.() || [])].find(p => p && p.connected); }
+  catch { padBlocked = true; toast('يد التحكم ممنوعة هون، افتح الصفحة مباشرة بمتصفح Chrome'); return null; }
+}
+const axis = v => Math.abs(v || 0) < .12 ? 0 : Math.sign(v) * ((Math.abs(v) - .12) / .88) ** 1.6;
+addEventListener('gamepadconnected', () => toast('🎮 يد التحكم متصلة'));
+addEventListener('gamepaddisconnected', () => toast('🎮 انفصلت يد التحكم'));
+function padRelease(){ if (padDown){ padDown = false; pinchEnd(); } }
+function padHandle(dt, gp){
+  const down = gp.buttons.map(b => b.pressed || b.value > .5);
+  const prev = padPrev; padPrev = down;
+  const hit = i => down[i] && !prev[i];
+  const lx = axis(gp.axes[0]), ly = axis(gp.axes[1]), ry = axis(gp.axes[3]);
+  if (!cur.on){ cur.x = W / 2; cur.y = H / 2; cur.on = true; }
+  const speed = Math.max(W, H) * 1.1;
+  cur.x = Math.min(W - 2, Math.max(2, cur.x + lx * speed * dt));
+  cur.y = Math.min(H - 2, Math.max(2, cur.y + ly * speed * dt));
+  const under = () => (drag && drag.kind === 'panel' ? drag.o : panelAt(cur.x, cur.y));
+
+  if (!pinching) setHover(pick(cur.x, cur.y));
+  if (hit(0)){ padDown = true; pinchStart(100); }            // ✕ ضغط وسحب
+  else if (!down[0]) padRelease();
+  if (pend && !drag && Math.hypot(cur.x - pend.x, cur.y - pend.y) > 10) startDrag('panel', pend.o, pend.x, pend.y);
+  if (drag && padDown) dragTo(cur.x, cur.y);
+  if (padDown && stroke){
+    const np = stroke.panel ? onPanel(stroke.panel, cur.x, cur.y) : penPoint(cur.x, cur.y, 100);
+    if (np){ if (stroke.line) stroke.pts[1] = np; else if (lx || ly) stroke.pts.push(np); }
+  }
+
+  if (hit(1)){ hideRing(); toggleMenu(false); }              // ○
+  if (hit(2)) acts.recenter && acts.recenter();              // □
+  if (hit(3)) ringOn ? hideRing() : showRing(W / 2, H / 2);  // △
+  const o = under();
+  if (o){
+    if (hit(4)) resizeP(o, .85);                             // L1 أقرب
+    if (hit(5)) resizeP(o, 1.18);                            // R1 أبعد
+    if (ry) resizeP(o, 1 + ry * dt);                         // العصا اليمنى
+  }
+  if (hit(6) || hit(14)) acts.back();                        // L2 / ◀
+  if (hit(7) || hit(15)) acts.fwd();                         // R2 / ▶
+  if (hit(12) || hit(13)){ padVol = Math.min(100, Math.max(0, padVol + (down[12] ? 10 : -10))); ytCmd('unMute'); ytCmd('setVolume', [padVol]); muted = false; syncBtns(); toast('Volume ' + padVol); }
+  if (hit(8)) window.__skv_setVR && window.__skv_setVR(!document.body.classList.contains('vr'));
+  if (hit(9)) document.body.classList.contains('vr') ? (ringOn ? hideRing() : showRing(W / 2, H / 2)) : toggleMenu();
+  if (ringOn) ringKeep = 4;
+  for (const p of panels) p.element.classList.toggle('aim', p === o);
+  return [];
+}
+
 function handle(dt){
   hx.clearRect(0, 0, W, H);
+  const gp = getPad();
+  if (gp){
+    if (gp.buttons.some(b => b.pressed || b.value > .5) || gp.axes.some(a => Math.abs(a) > .2)) padUntil = performance.now() + 3000;
+    if (performance.now() < padUntil || !res?.landmarks?.length){
+      const tips = padHandle(dt, gp);
+      padCur.hidden = false; padCur.style.transform = `translate(${cur.x}px,${cur.y}px)`; padCur.className = padDown ? 'down' : hoverEl ? 'hot' : '';
+      return tips;
+    }
+  }
+  padRelease(); padCur.hidden = true;
   const hd = (res && (res.handednesses || res.handedness)) || [];
   const hands = ((res && res.landmarks) || []).map((lm, i) => {
     const P = lm.map(toScr), n = hd[i] && hd[i][0] && hd[i][0].categoryName;
@@ -1345,10 +1413,17 @@ if (goBtn){
     a.forEach((n, i) => b[i] && syncNode(n, b[i]));
   }
   let tick = 0, src = [], dst = [];
+  const padEl = document.getElementById('padCur');
+  let padCopy = null;
+  function syncPad(){
+    const box = eyes[0]?.box; if (!box || !padEl) return;
+    if (!padCopy || padCopy.parentNode !== box){ padCopy = padEl.cloneNode(true); box.appendChild(padCopy); }
+    syncNode(padEl, padCopy);
+  }
   function syncClone(){
     const inner = world.firstElementChild;
     if (!inner || !eyes.length) return;
-    syncRing();
+    syncRing(); syncPad();
     /* قائمة العناصر بتنحفظ وبتتحدث كل نص ثانية تقريباً */
     if (tick++ % 30 === 0 || dst[0] !== eyes[0].root){
       src = [inner, ...inner.querySelectorAll('*')];
