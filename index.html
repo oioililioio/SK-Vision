@@ -147,6 +147,7 @@ body.vr .app,#vrStage .app{width:36px;height:36px;margin:-18px 0 0 -18px;font-si
 #padCur.hot{border-color:#5ee0ff}
 #padCur.down{background:#5ee0ff}
 body.vr #padCur,#vrStage .eye #padCur{visibility:visible}
+#vrHud .vchip::after{content:"v10";opacity:.6}
 /* تخفيف الحمل */
 body.vr *{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 body.vr .panel{box-shadow:none;background:#12141c;transition:none}
@@ -1053,8 +1054,10 @@ function handle(dt){
   hx.clearRect(0, 0, W, H);
   const gp = getPad();
   if (gp){
-    if (gp.buttons.some(b => b.pressed || b.value > .5) || gp.axes.some(a => Math.abs(a) > .2)) padUntil = performance.now() + 3000;
-    if (performance.now() < padUntil || !res?.landmarks?.length){
+    if (gp.buttons.some(b => b.pressed || b.value > .5) || gp.axes.some(a => Math.abs(a) > .2)) padUntil = Infinity;
+    const lm = res?.landmarks?.[0];
+    if (lm && Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) < .3 * Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y)) padUntil = 0;
+    if (performance.now() < padUntil || !lm){
       const tips = padHandle(dt, gp);
       padCur.hidden = false; padCur.style.transform = `translate(${cur.x}px,${cur.y}px)`; padCur.className = padDown ? 'down' : hoverEl ? 'hot' : '';
       return tips;
