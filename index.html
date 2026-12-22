@@ -1413,10 +1413,9 @@ if (goBtn){
     a.forEach((n, i) => b[i] && syncNode(n, b[i]));
   }
   let tick = 0, src = [], dst = [];
-  const padEl = document.getElementById('padCur');
   let padCopy = null;
   function syncPad(){
-    const box = eyes[0]?.box; if (!box || !padEl) return;
+    const box = eyes[0]?.box, padEl = document.getElementById('padCur'); if (!box || !padEl) return;
     if (!padCopy || padCopy.parentNode !== box){ padCopy = padEl.cloneNode(true); box.appendChild(padCopy); }
     syncNode(padEl, padCopy);
   }
