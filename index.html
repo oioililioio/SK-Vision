@@ -132,6 +132,20 @@ body.vr #vrMenu.open{display:grid}
 #vrMenu .card .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 #vrMenu .card button{pointer-events:auto;min-height:46px;padding:0 14px;font-size:15px;touch-action:manipulation}
 
+/* العين اليسرى = العناصر الأصلية (بدون نسخة ثالثة)، اليمنى = نسخة */
+body.vr #world{opacity:1 !important;visibility:visible !important;pointer-events:auto !important;right:50%;overflow:hidden;z-index:21}
+body.vr #hud{opacity:1 !important;right:50%;overflow:hidden;z-index:23}
+body.vr #ring,body.vr #toast,#vrStage .eye #ring{visibility:visible}
+/* أيقونات واضحة */
+body.vr #ring::before,#vrStage .eye #ring::before{content:"";position:absolute;left:-190px;top:-190px;width:380px;height:380px;border-radius:50%;background:rgba(0,0,0,.72)}
+body.vr .app,#vrStage .app{border:3px solid #fff;box-shadow:none;animation:none;text-shadow:0 2px 3px #000}
+body.vr:has(#ring:not([hidden])) #vrHud .vbtns{display:none}
+/* تخفيف الحمل */
+body.vr *{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+body.vr .panel{box-shadow:none;background:#12141c;transition:none}
+/* مشغل أصغر مكبّر: يوتيوب غالباً بيختار دقة أقل */
+body.vr iframe.yt{width:50% !important;height:50% !important;transform:scale(2);transform-origin:0 0}
+
 /* منع الدرافت أثناء تبديل VR */
 body.vr-switching *,
 body.vr-switching *::before,
@@ -253,9 +267,10 @@ function resize(){
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
   css.setSize(W, H);
-  gl.setSize(W, H, false);
-  for (const c of [hc, env, fxc]){ c.width = W * DPR; c.height = H * DPR; }
-  for (const x of [hx, ex, fx]) x.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const D = document.body.classList.contains('vr') ? 1 : DPR;
+  gl.setPixelRatio(D); gl.setSize(W, H, false);
+  for (const c of [hc, env, fxc]){ c.width = W * D; c.height = H * D; }
+  for (const x of [hx, ex, fx]) x.setTransform(D, 0, 0, D, 0, 0);
   if (oldW > 0 && oldH > 0 && (oldW !== W || oldH !== H)){
     const sx = W / oldW, sy = H / oldH;
     if (ringOn){
@@ -857,7 +872,8 @@ async function loadHands(st){
 let handsPaused = false;
 function track(now){
   if (handsPaused || !hl || cam.readyState < 2 || cam.currentTime === lastT) return;
-  lastT = cam.currentTime;
+  if (document.body.classList.contains('vr') && now - (track.at || 0) < 80) return;
+  track.at = now; lastT = cam.currentTime;
   try { res = hl.detectForVideo(cam, now); frames++; } catch {}
 }
 let pinching = false, hoverEl = null, pend = null;
@@ -1188,7 +1204,7 @@ if (goBtn){
     yts.forEach(f => f.contentWindow?.postMessage(JSON.stringify({event:'command', func, args}), '*'));
   }
   window.addEventListener('message', e => {
-    if (!on || !/youtube\.com|youtube-nocookie\.com/.test(e.origin)) return;
+    if (!on || e.source !== world.querySelector('iframe.yt')?.contentWindow || !/youtube\.com|youtube-nocookie\.com/.test(e.origin)) return;
     let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
     const info = d && d.info; if (!info || typeof info !== 'object') return;
     if ('playerState' in info){
@@ -1219,7 +1235,7 @@ if (goBtn){
   function buildClone(){
     removeClones();
     const inner = world.firstElementChild; if (!inner) return;
-    eyes = [0, 1].map(i => {
+    eyes = [1].map(i => {
       const box = document.createElement('div');
       box.className = 'eye'; box.style.left = i ? '50%' : '0';
       const root = inner.cloneNode(true);
@@ -1234,34 +1250,53 @@ if (goBtn){
     eyes = []; yts = []; lastYtSrc = '';
   }
   function syncNode(s, d){
-    if (d.style && d.style.cssText !== s.style.cssText) d.style.cssText = s.style.cssText;
+    if (d.style.cssText !== s.style.cssText) d.style.cssText = s.style.cssText;
     const c = s.getAttribute('class');
     if (c !== null && d.getAttribute('class') !== c) d.setAttribute('class', c);
     if (d.hidden !== s.hidden) d.hidden = s.hidden;
   }
+  const ring = document.getElementById('ring');
+  let ringCopy = null;
+  function syncRing(){
+    const box = eyes[0]?.box; if (!box) return;
+    if (!ringCopy || ringCopy.parentNode !== box){ ringCopy = ring.cloneNode(true); box.appendChild(ringCopy); }
+    const a = [ring, ...ring.querySelectorAll('*')], b = [ringCopy, ...ringCopy.querySelectorAll('*')];
+    a.forEach((n, i) => b[i] && syncNode(n, b[i]));
+  }
+  let tick = 0, src = [], dst = [];
   function syncClone(){
     const inner = world.firstElementChild;
     if (!inner || !eyes.length) return;
-    const src = [inner, ...inner.querySelectorAll('*')];
-    const dst = eyes.map(e => [e.root, ...e.root.querySelectorAll('*')]);
-    if (dst.some(d => d.length !== src.length)){ buildClone(); return; }
-    src.forEach((s, i) => dst.forEach(list => {
-      const d = list[i];
+    syncRing();
+    /* قائمة العناصر بتنحفظ وبتتحدث كل نص ثانية تقريباً */
+    if (tick++ % 15 === 0 || dst[0] !== eyes[0].root){
+      src = [inner, ...inner.querySelectorAll('*')];
+      dst = [eyes[0].root, ...eyes[0].root.querySelectorAll('*')];
+      if (dst.length !== src.length){ buildClone(); return; }
+      bindYts(world.querySelector('iframe.yt'));
+    }
+    for (let i = 0; i < src.length; i++){
+      const s = src[i], d = dst[i];
+      if (!s.style) continue;
       syncNode(s, d);
+      if (tick % 3) continue;
       if (s.tagName === 'CANVAS'){
         if (d.width !== s.width || d.height !== s.height){ d.width = s.width; d.height = s.height; }
-        if (s.width && s.height){ const x = d.getContext('2d'); x.clearRect(0, 0, d.width, d.height); x.drawImage(s, 0, 0); }
+        if (s.width && s.height && s.offsetParent) d.getContext('2d').drawImage(s, 0, 0);
       } else if (s.matches(LIVE_SELECTOR) && d.innerHTML !== s.innerHTML){
         d.innerHTML = s.innerHTML;
       }
-    }));
-    bindYts(world.querySelector('iframe.yt'));
+    }
   }
 
   /* رسم العينين: نفس الصورة بالضبط */
-  function renderVR(){
+  let lastDraw = 0;
+  function renderVR(now = 0){
     if (!on) return;
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    rafId = requestAnimationFrame(renderVR);
+    if (now - lastDraw < 30) return;
+    lastDraw = now;
+    const dpr = 1;
     const cw = vrC.clientWidth, ch = vrC.clientHeight;
     const w = Math.max(1, Math.round(cw * dpr)), h = Math.max(1, Math.round(ch * dpr));
     if (vrC.width !== w || vrC.height !== h){ vrC.width = w; vrC.height = h; }
@@ -1272,11 +1307,12 @@ if (goBtn){
     vctx.fillStyle = '#000';
     vctx.fillRect(0, 0, w, h);
     drawEyeComposite(0, eyeW, h, -shift * dpr);
-    drawEyeComposite(w - eyeW, eyeW, h, shift * dpr);
+    if (shift) drawEyeComposite(w - eyeW, eyeW, h, shift);
+    else vctx.drawImage(vrC, 0, 0, eyeW, h, w - eyeW, 0, eyeW, h);
 
     syncClone();
-    eyes.forEach((e, i) => { e.root.style.translate = (i ? shift : -shift) + 'px 0'; });
-    rafId = requestAnimationFrame(renderVR);
+    eyes.forEach(e => { e.box.style.translate = shift + 'px 0'; });
+    world.style.translate = -shift + 'px 0';
   }
 
   function drawEyeComposite(x0, w, h, offset){
@@ -1350,7 +1386,7 @@ if (goBtn){
     cancelAnimationFrame(rafId);
 
     if (on) enterFullscreen(document.documentElement);
-    else removeClones();
+    else { removeClones(); world.style.translate = ''; }
 
     // إعادة حساب المقاسات (نصف الشاشة داخل VR)
     if (typeof window.__skv_resize === 'function') window.__skv_resize();
