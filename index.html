@@ -346,12 +346,34 @@ const appP = makePanel(`<h2></h2>
   <p class="appNote" dir="rtl"></p>
   <div class="wbox appBox"><iframe class="appF" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   <div class="wlinks"><button data-act="flat" data-p="appP">👆 Touch</button><button data-act="extGo">فتح بصفحة منفصلة</button><button data-act="extClose">إغلاق</button></div>`, 620, 'info', 1300);
+
+/* نافذة Instagram بنفس تصميم نافذة اليوتيوب */
+const igP = makePanel(`
+  <div class="scr" style="aspect-ratio:4/5"><iframe class="igF" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>
+  <div class="grab"></div>
+  <div class="bar"><input class="igIn" placeholder="رابط ريلز أو منشور، أو اسم حساب" autocomplete="off" autocapitalize="off"><button data-act="igGo">عرض</button></div>
+  <div class="bar"><button data-act="flat" data-p="igP">👆 Touch</button><button data-act="closer" data-p="igP">Bigger</button><button data-act="farther" data-p="igP">Smaller</button><button data-act="igClose">Close</button></div>`, 520, '', 1950);
+igP.element.hidden = true;
+function showIG(v){
+  v = v.trim();
+  const m = v.match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/i);
+  const user = v.replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
+  if (!m && !/^[\w.]+$/.test(user)) return toast('الصق رابط Instagram أو اكتب اسم حساب');
+  q(igP, '.igF').src = m ? `https://www.instagram.com/${m[1].replace('reels', 'reel')}/${m[2]}/embed` : `https://www.instagram.com/${user}/embed`;
+}
+/* نافذة Netflix بنفس التصميم (Netflix بمنع تشغيله داخل صفحات تانية) */
+const nfP = makePanel(`
+  <div class="scr" style="display:grid;place-content:center;text-align:center;gap:14px;padding:20px">
+    <b style="color:#e50914;font-size:64px;letter-spacing:.08em">NETFLIX</b>
+    <span dir="rtl" style="font-size:20px">الأفلام ما بتشتغل هون، لأن Netflix بمنع العرض داخل تطبيقات تانية</span></div>
+  <div class="grab"></div>
+  <div class="bar"><button data-act="extGo" data-u="https://www.netflix.com">فتح Netflix بصفحة منفصلة</button></div>
+  <div class="bar"><button data-act="closer" data-p="nfP">Bigger</button><button data-act="farther" data-p="nfP">Smaller</button><button data-act="nfClose">Close</button></div>`, 760, '', 1950);
+nfP.element.hidden = true;
 const SITES = {
-  Instagram: {list: ['natgeo', 'nasa', 'instagram'], url: n => `https://www.instagram.com/${n}/embed`, note: 'حسابات عامة فقط، مش صفحتك الشخصية.'},
   X: {list: ['NASA', 'BBCBreaking', 'X'], url: n => `https://syndication.twitter.com/srv/timeline-profile/screen-name/${n}`, note: 'حسابات عامة فقط، وممكن X يرجّعها فاضية أحياناً.'},
-  Netflix: {note: 'Netflix بمنع عرضه جوا أي تطبيق تاني، عشان هيك ما بقدر يطلع هون.'}
 };
-let site = 'Instagram';
+let site = 'X';
 function showAccount(n){
   n = n.trim().replace(/^@/, '');
   if (!/^[\w.]+$/.test(n)) return toast('اكتب اسم حساب صحيح');
@@ -749,7 +771,7 @@ const acts = {
   back: () => ytCmd('seekTo', [Math.max(0, ytTime - 10), true]),
   fwd: () => ytCmd('seekTo', [ytTime + 10, true]),
   mute: () => { ytCmd(muted ? 'unMute' : 'mute'); muted = !muted; syncBtns(); if (!muted) toast('Silent? Tap the Unmute button on the video itself once with your finger'); },
-  closer: () => resizeP(vid, 0.82), farther: () => resizeP(vid, 1.22),
+  closer: e => resizeP(NAMED[e?.dataset.p] || vid, 0.82), farther: e => resizeP(NAMED[e?.dataset.p] || vid, 1.22),
   room: () => setWorld('room'), space: () => setWorld('space'),
   wGo: e => { openWeb(e.dataset.u); },
   wOpenUrl: () => { const v = $('#wurl').value.trim(); if (!v) return toast('Type a website or a search'); openWeb(v); toggleMenu(false); },
@@ -765,7 +787,13 @@ const acts = {
   maps: () => { openWeb('https://maps.google.com/maps?q=Zarqa&output=embed'); front(web); },
   kb: () => front(kb, -.12), wxHere: () => { front(wx); $('#bWx').textContent = 'Hide weather'; },
   worldT: () => setWorld(world === 'room' ? 'space' : 'room'),
-  ext: e => { const u = e.dataset.u; site = u.includes('netflix') ? 'Netflix' : u.includes('instagram') ? 'Instagram' : 'X';
+  igGo: () => showIG(q(igP, '.igIn').value),
+  nfClose: () => { nfP.element.hidden = true; },
+  igClose: () => { igP.element.hidden = true; q(igP, '.igF').removeAttribute('src'); },
+  ext: e => { const u = e.dataset.u;
+    if (u.includes('instagram')){ if (!q(igP, '.igF').getAttribute('src')) showIG('instagram'); return front(igP); }
+    if (u.includes('netflix')) return front(nfP);
+    site = 'X';
     const c = SITES[site], f = q(appP, '.appF');
     q(appP, 'h2').textContent = site; q(appP, '.appNote').textContent = c.note;
     q(appP, '[data-act="extGo"]').dataset.u = u;
@@ -1048,7 +1076,7 @@ function handle(dt){
 /* ================= Layout persistence ================= */
 const LKEY = 'skv-layout-v1';
 let keepDraw = false; try { keepDraw = localStorage.getItem('skv-keepdraw') === '1'; } catch {}
-const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps, appP};
+const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps, appP, igP, nfP};
 for (const o of panels) if (o !== vid) o.element.insertAdjacentHTML('beforeend', '<div class="pctl"><button data-act="pSmall" aria-label="Smaller">−</button><button data-act="pBig" aria-label="Bigger">+</button></div>');
 let homeYaw = 0;
 const yawOf = v => Math.atan2(-v.x, -v.z);
@@ -1110,7 +1138,7 @@ function flatOff(){
 }
 
 /* ================= Snapshot ================= */
-const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: '🎮 PS5', appP: 'Social'};
+const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: '🎮 PS5', appP: 'Social', igP: 'Instagram', nfP: 'Netflix'};
 function snapshot(){
   const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR;
   const x = c.getContext('2d'); x.scale(DPR, DPR);
