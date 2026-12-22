@@ -1,1 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#05070c"/><circle cx="256" cy="256" r="150" fill="none" stroke="#5ee0ff" stroke-width="28"/><circle cx="256" cy="256" r="46" fill="#5ee0ff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    
+    <radialGradient id="bgGrad" cx="50%" cy="28%" r="75%">
+      <stop offset="0%" stop-color="#14324d" />
+      <stop offset="55%" stop-color="#091624" />
+      <stop offset="100%" stop-color="#03080e" />
+    </radialGradient>
+
+    
+    <linearGradient id="gogglesGrad" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#69eaff" />
+      <stop offset="50%" stop-color="#689eff" />
+      <stop offset="100%" stop-color="#8b5cf6" />
+    </linearGradient>
+
+    
+    <linearGradient id="strapGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3c86ab" />
+      <stop offset="50%" stop-color="#446ca8" />
+      <stop offset="100%" stop-color="#4e599e" />
+    </linearGradient>
+  </defs>
+
+  
+  <rect width="512" height="512" fill="url(#bgGrad)" />
+
+  
+  <path d="M 126 196 C 175 130, 337 130, 386 196 L 354 196 C 315 152, 197 152, 158 196 Z" fill="url(#strapGrad)" />
+
+  
+  <path d="M 134 190 
+       L 378 190 
+       C 412 190, 432 210, 432 244 
+       L 432 302 
+       C 432 338, 408 358, 372 358 
+       L 322 358 
+       C 298 358, 286 342, 278 326 
+       C 268 308, 244 308, 234 326 
+       C 226 342, 214 358, 190 358 
+       L 140 358 
+       C 104 358, 80 338, 80 302 
+       L 80 244 
+       C 80 210, 100 190, 134 190 Z" fill="url(#gogglesGrad)" />
+
+  
+  <g>
+    <circle cx="174" cy="266" r="47" fill="#070b10" />
+    <circle cx="174" cy="266" r="19" fill="#5ee7ff" />
+    <circle cx="188" cy="251" r="8" fill="#ffffff" />
+  </g>
+
+  
+  <g>
+    <circle cx="338" cy="266" r="47" fill="#070b10" />
+    <circle cx="338" cy="266" r="19" fill="#5ee7ff" />
+    <circle cx="352" cy="251" r="8" fill="#ffffff" />
+  </g>
+</svg>
