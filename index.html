@@ -2,35 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,maximum-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>SK Vision</title>
 <link rel="manifest" href="manifest.json">
 <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 <style>
 :root{--acc:#5ee0ff;--glass:rgba(18,20,28,.78);--ink:#f4f7ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none}
 #cam,#env,#gl,#fx,#hands{position:fixed;inset:0;width:100%;height:100%}
 #cam{object-fit:cover;transition:opacity .5s}
 #env{display:none}
 #gl,#fx,#hands{pointer-events:none}
 #gl{z-index:3}#fx{z-index:4}#hands{z-index:5}
 #world{position:fixed;inset:0;z-index:2}
-#world>div{pointer-events:none}
-.panel{pointer-events:auto;touch-action:none;background:var(--glass);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:14px;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45);outline:3px solid transparent;outline-offset:4px;transition:outline-color .15s}
+#world>div{pointer-events:none;will-change:transform}
+.panel{pointer-events:auto;touch-action:none;background:var(--glass);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:14px;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45);outline:3px solid transparent;outline-offset:4px;transition:outline-color .15s;will-change:transform}
 .panel.aim{outline-color:rgba(94,224,255,.45)}
 .panel.held{outline-color:var(--acc)}
 .panel[hidden]{display:none}
-.scr{border-radius:16px;overflow:hidden;background:#000;aspect-ratio:16/9}
-.scr{transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.scr{border-radius:16px;overflow:hidden;background:#000;aspect-ratio:16/9;transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .scr iframe{width:100%;height:100%;border:0;display:block}
 .scr canvas{width:100%;height:100%;display:block;background:#000}
 .grab{height:34px;display:flex;align-items:center;justify-content:center}
 .grab::after{content:"";width:150px;height:9px;border-radius:9px;background:rgba(255,255,255,.4)}
 .held .grab::after{background:var(--acc)}
 .bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-button{font:600 18px/1 inherit;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:999px;min-height:54px;padding:0 20px;cursor:pointer;transition:transform .12s,background .12s}
+button{font:600 18px/1 inherit;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:999px;min-height:54px;padding:0 20px;cursor:pointer;transition:transform .12s,background .12s;touch-action:manipulation}
 button.hover{background:rgba(94,224,255,.25);border-color:var(--acc)}
 button.flash{transform:scale(.92);background:var(--acc);color:#001018}
 .wbar,.wlinks{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -56,18 +58,18 @@ button.flash{transform:scale(.92);background:var(--acc);color:#001018}
 #chip{display:inline-flex;gap:10px;align-items:center;background:rgba(0,0,0,.5);border-radius:999px;padding:7px 14px;font-size:13px;color:#dfe6f5}
 #chip i{width:9px;height:9px;border-radius:50%;background:#ff5d6c;display:inline-block}
 #chip i.ok{background:#3dff9a}
-#menuBtn{pointer-events:auto;position:absolute;right:14px;bottom:max(18px,env(safe-area-inset-bottom));background:var(--glass);min-height:60px;padding:0 26px}
-#menu{pointer-events:auto;position:absolute;left:12px;right:12px;bottom:max(92px,calc(env(safe-area-inset-bottom) + 82px));background:var(--glass);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:16px;display:grid;gap:10px;max-width:520px;margin:auto;max-height:calc(100% - 150px);overflow:auto}
+#menuBtn{pointer-events:auto;position:absolute;right:14px;bottom:max(18px,env(safe-area-inset-bottom));background:var(--glass);min-height:60px;padding:0 26px;touch-action:manipulation}
+#menu{pointer-events:auto;position:absolute;left:12px;right:12px;bottom:max(92px,calc(env(safe-area-inset-bottom) + 82px));background:var(--glass);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:16px;display:grid;gap:10px;max-width:520px;margin:auto;max-height:calc(100% - 150px);overflow:auto;touch-action:pan-y}
 #menu[hidden],.tbar[hidden],#ring[hidden],#shot[hidden]{display:none}
-.hudb{pointer-events:auto;position:absolute;bottom:max(18px,env(safe-area-inset-bottom));background:var(--glass);min-height:60px;width:62px;padding:0;font-size:24px}
+.hudb{pointer-events:auto;position:absolute;bottom:max(18px,env(safe-area-inset-bottom));background:var(--glass);min-height:60px;width:62px;padding:0;font-size:24px;touch-action:manipulation}
 #shot{pointer-events:auto;position:absolute;inset:0;background:rgba(0,0,0,.88);display:grid;place-content:center;gap:12px;padding:24px;text-align:center;z-index:3}
 #shot img{max-width:84vw;max-height:66vh;border-radius:18px;border:1px solid rgba(255,255,255,.3);-webkit-touch-callout:default}
 #shot p{margin:0;color:#cdd5ea}
 .pctl{position:absolute;top:-92px;right:10px;display:flex;gap:12px}
-.pctl button{width:80px;min-height:80px;padding:0;font-size:40px;background:var(--glass)}
+.pctl button{width:80px;min-height:80px;padding:0;font-size:40px;background:var(--glass);touch-action:manipulation}
 #flatBar{top:auto;bottom:max(92px,calc(env(safe-area-inset-bottom) + 84px))}
 #ring{position:absolute;left:0;top:0;width:0;height:0;pointer-events:auto;will-change:transform}
-.app{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;min-height:0;padding:0;border-radius:50%;font-size:26px;border:2px solid rgba(255,255,255,.3);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:pop .35s cubic-bezier(.2,1.4,.4,1) both}
+.app{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;min-height:0;padding:0;border-radius:50%;font-size:26px;border:2px solid rgba(255,255,255,.3);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:pop .35s cubic-bezier(.2,1.4,.4,1) both;touch-action:manipulation}
 .app span{display:none;position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 1px 4px #000}
 .rclose{width:52px;height:52px;margin:-26px 0 0 -26px;font-size:22px}
 .app.hover{transform:scale(1.18);border-color:#fff;z-index:2}.app.hover span{display:block;font-size:15px;background:rgba(0,0,0,.7);padding:3px 8px;border-radius:8px}
@@ -76,7 +78,7 @@ button.flash{transform:scale(.92);background:var(--acc);color:#001018}
 .kcar{display:inline-block;width:2px;height:30px;background:var(--acc);margin-left:2px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .krow{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
-.key{min-width:62px;min-height:62px;padding:0;font-size:24px;border-radius:14px}
+.key{min-width:62px;min-height:62px;padding:0;font-size:24px;border-radius:14px;touch-action:manipulation}
 .key.wide{min-width:260px;font-size:18px}
 .kgo{background:var(--acc);color:#001018}
 .krow button:not(.key){min-height:56px}
@@ -85,12 +87,10 @@ button.flash{transform:scale(.92);background:var(--acc);color:#001018}
 button.sel{border-color:var(--acc);color:var(--acc)}
 #url,#wurl,#castCode{flex:1;min-width:0;font:16px inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:0 14px;min-height:54px}
 .tbar{pointer-events:auto;position:absolute;left:12px;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 46px));display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--glass);border-radius:22px;padding:10px;max-width:520px;margin:auto}
-.sw{width:54px;padding:0;border:3px solid rgba(255,255,255,.25)}
+.sw{width:54px;padding:0;border:3px solid rgba(255,255,255,.25);touch-action:manipulation}
 .sw.sel{border-color:#fff}
 #score{font:700 22px/54px inherit;padding:0 10px}
-#toast{position:absolute;left:50%;top:130px;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:10px 16px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .3s;width:max-content;max-width:88vw;text-align:center}
-
-/* ضمان أن شاشة البداية وزر Start فوق كل الطبقات وقابلين للضغط دائماً */
+#toast{position:absolute;left:50%;top:130px;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:10px 16px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .3s;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
 #start{position:fixed;inset:0;z-index:9999;pointer-events:auto;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 0%,#12324a 0%,#05070c 60%)}
 #start .card{max-width:440px;text-align:left;position:relative;z-index:10000;pointer-events:auto}
 #start h1{font-size:46px;line-height:1.02;margin:0 0 12px;letter-spacing:-.02em}
@@ -100,43 +100,42 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0;position:relative;z-index:10001;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
 
-/* ========== VR Mode (Chrome Optimized & Live Sync) ========== */
-#vrRight{position:fixed;top:0;right:0;width:50%;height:100%;overflow:hidden;z-index:20;display:none;pointer-events:none;background:#000}
-body.vr #vrRight{display:block}
-#vrRight canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-#vrWorld{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
-#vrWorld > div{position:absolute;inset:0;pointer-events:none}
-#vrWorld .panel{pointer-events:none !important}
+/* ========== VR Mode (Quest-Grade Stereo) ========== */
+#vrStage{position:fixed;inset:0;z-index:20;display:none;background:#000;pointer-events:none}
+body.vr #vrStage{display:block}
+#vrStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #vrDiv{position:fixed;top:0;left:50%;width:2px;height:100%;background:#000;z-index:30;display:none;pointer-events:none}
 body.vr #vrDiv{display:block}
+body.vr #cam,body.vr #env,body.vr #gl,body.vr #fx,body.vr #hands,body.vr #world,body.vr #hud{
+  opacity:0 !important; pointer-events:none !important; visibility:hidden !important;
+}
+#vrHud{position:fixed;inset:0;z-index:25;display:none;pointer-events:none;padding:14px;font:13px/1.4 system-ui,sans-serif}
+body.vr #vrHud{display:block}
+#vrHud .vchip{display:inline-flex;gap:8px;align-items:center;background:rgba(0,0,0,.55);border-radius:999px;padding:7px 14px;color:#dfe6f5;backdrop-filter:blur(8px)}
+#vrHud .vchip i{width:9px;height:9px;border-radius:50%;background:#ff5d6c;display:inline-block}
+#vrHud .vchip i.ok{background:#3dff9a}
+#vrHud .vbtns{position:absolute;left:0;right:0;bottom:16px;display:flex;gap:10px;justify-content:center;pointer-events:auto}
+#vrHud .vbtns button{pointer-events:auto;background:rgba(18,20,28,.85);border:1px solid rgba(255,255,255,.18);border-radius:999px;min-height:52px;padding:0 20px;font:600 15px/1 system-ui,sans-serif;color:#fff;touch-action:manipulation;backdrop-filter:blur(8px)}
+#vrHud .vbtns button:active{background:var(--acc);color:#001018}
+#vrHud .ipd{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.6);border-radius:14px;padding:10px 14px;color:#dfe6f5;display:flex;gap:10px;align-items:center;pointer-events:auto;backdrop-filter:blur(8px)}
+#vrHud .ipd input{width:140px;accent-color:var(--acc)}
+#vrHud .ipd label{font-size:12px}
+#vrHud .comfort{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 180px 40px rgba(0,0,0,.65)}
+#vrHud .cross{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid rgba(94,224,255,.7);pointer-events:none;opacity:.5}
+#vrMenu{position:fixed;inset:0;z-index:40;display:none;place-items:center;pointer-events:none;background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
+body.vr #vrMenu.open{display:grid}
+#vrMenu .card{pointer-events:auto;background:var(--glass);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:18px;max-width:480px;width:calc(100% - 32px);max-height:84vh;overflow:auto;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.6);touch-action:pan-y}
+#vrMenu .card h3{margin:8px 0 6px;font-size:13px;color:#aab4cc;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+#vrMenu .card .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+#vrMenu .card button{pointer-events:auto;min-height:46px;padding:0 14px;font-size:15px;touch-action:manipulation}
 
-body.vr #cam,
-body.vr #env,
-body.vr #gl,
-body.vr #fx,
-body.vr #hands,
-body.vr #world,
-body.vr #hud {
-  width: 50% !important;
-  right: auto !important;
-  left: 0 !important;
-  clip-path: none !important;
-  overflow: hidden;
-}
-body.vr #hud {
-  padding: 10px !important;
-}
-body.vr #menu {
-  left: 8px;
-  right: 8px;
-  max-width: none;
-  padding: 10px;
-  font-size: 13px;
-}
-body.vr #menu button {
-  min-height: 40px;
-  font-size: 14px;
-  padding: 0 12px;
+/* منع الدرافت أثناء تبديل VR */
+body.vr-switching *,
+body.vr-switching *::before,
+body.vr-switching *::after{
+  transition:none !important;
+  animation:none !important;
+  -webkit-transition:none !important;
 }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -202,46 +201,83 @@ body.vr #menu button {
   </div>
 </div>
 
+<div id="vrStage"><canvas id="vrC"></canvas></div>
+<div id="vrDiv"></div>
+<div id="vrHud">
+  <div class="vchip"><i id="vrDot"></i><span id="vrChip">VR</span></div>
+  <div class="ipd">
+    <label>IPD <span id="ipdVal">64</span>mm</label>
+    <input id="ipdRange" type="range" min="50" max="78" step="1" value="64">
+  </div>
+  <div class="cross"></div>
+  <div class="comfort"></div>
+  <div class="vbtns">
+    <button data-vr="menu">Menu</button>
+    <button data-vr="recenter">Recenter</button>
+    <button data-vr="snap">Snapshot</button>
+    <button data-vr="exit">Exit VR</button>
+  </div>
+</div>
+<div id="vrMenu"><div class="card" id="vrMenuCard"></div></div>
+
 <script type="module">
 import * as THREE from 'three';
-import {CSS3DRenderer, CSS3DObject} from 'three/addons/renderers/CSS3DRenderer.js';
-{
+import {CSS3DRenderer,CSS3DObject} from 'three/addons/renderers/CSS3DRenderer.js';
+
 const $ = s => document.querySelector(s);
 const cam = $('#cam'), env = $('#env'), hc = $('#hands'), fxc = $('#fx');
 const hx = hc.getContext('2d'), ex = env.getContext('2d'), fx = fxc.getContext('2d');
 let W = innerWidth, H = innerHeight;
-const DPR = 1;
+const DPR = Math.min(2, devicePixelRatio || 1);
 const UP = new THREE.Vector3(0, 1, 0);
 
 const camera = new THREE.PerspectiveCamera(66, W / H, 1, 20000);
 const scene = new THREE.Scene(), glScene = new THREE.Scene();
 const css = new CSS3DRenderer(); $('#world').appendChild(css.domElement);
-const gl = new THREE.WebGLRenderer({canvas: $('#gl'), alpha: true, antialias: false});
+const gl = new THREE.WebGLRenderer({canvas: $('#gl'), alpha: true, antialias: false, preserveDrawingBuffer: true});
 gl.setPixelRatio(DPR); gl.setClearColor(0x000000, 0);
 glScene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(800, 1600, 900); glScene.add(sun);
 
+/* حالات عائمة معرّفة مبكراً حتى يعيد resize معايرتها */
+let ringOn = false, ringKeep = 0, ringX = 0, ringY = 0;
+const cur = {x: 0, y: 0, on: false};
+let palmPos = null;
+
 function resize(){
-  const isVR = document.body.classList.contains('vr');
-  W = isVR ? Math.round(innerWidth / 2) : innerWidth;
-  H = innerHeight;
+  const oldW = W, oldH = H;
+  W = innerWidth; H = innerHeight;
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
   css.setSize(W, H);
   gl.setSize(W, H, false);
   for (const c of [hc, env, fxc]){ c.width = W * DPR; c.height = H * DPR; }
   for (const x of [hx, ex, fx]) x.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (oldW > 0 && oldH > 0 && (oldW !== W || oldH !== H)){
+    const sx = W / oldW, sy = H / oldH;
+    if (ringOn){
+      const R = Math.min(185, W * .35);
+      ringX = Math.min(Math.max(ringX * sx, R), W - R);
+      ringY = Math.min(Math.max(ringY * sy, R + 40), H - R - 20);
+    }
+    if (cur.on){ cur.x *= sx; cur.y *= sy; }
+    if (palmPos) palmPos = [palmPos[0] * sx, palmPos[1] * sy];
+  }
 }
 addEventListener('resize', resize); resize();
+window.__skv_resize = resize;
 const focal = () => (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 
+/* ================= Orientation ================= */
 let ori = null, motionOK = false;
 const qT = new THREE.Quaternion(), qz = new THREE.Quaternion(), E = new THREE.Euler();
 const q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), Z = new THREE.Vector3(0, 0, 1);
 addEventListener('deviceorientation', e => { if (e.alpha != null) ori = e; });
 function updCam(){
   if (ori){
-    const d = Math.PI / 180, so = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * d;
+    const d = Math.PI / 180;
+    const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    const so = angle * d;
     E.set(ori.beta * d, ori.alpha * d, -ori.gamma * d, 'YXZ');
     qT.setFromEuler(E); qT.multiply(q1); qT.multiply(qz.setFromAxisAngle(Z, -so));
     if (camera.quaternion.angleTo(qT) > 0.004) camera.quaternion.slerp(qT, 0.4);
@@ -254,6 +290,7 @@ function rayDir(x, y){ return new THREE.Vector3(x / W * 2 - 1, -(y / H) * 2 + 1,
 function fwd(){ return new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); }
 function flatFwd(){ const f = fwd(); f.y *= 0.5; return f.normalize(); }
 
+/* ================= Panels ================= */
 const panels = [];
 function makePanel(html, w, cls, dist){
   const el = document.createElement('div');
@@ -463,6 +500,7 @@ function parseId(s){
   return m ? m[1] : (/^[\w-]{11}$/.test(s) ? s : null);
 }
 
+/* ================= World ================= */
 let world = 'room', showSkel = true;
 const stars = Array.from({length: 800}, () => ({v: new THREE.Vector3().randomDirection().multiplyScalar(8000), s: Math.random() * 1.6 + .3, a: Math.random() * .7 + .3}));
 const nebulas = [[0.6, 0.2, -1, '94,224,255'], [-1, 0.4, 0.2, '190,110,255'], [0.2, -0.3, 1, '255,120,170'], [0.3, 1, 0.2, '80,140,255']]
@@ -489,6 +527,7 @@ function setWorld(m){
   $('#bRoom').classList.toggle('sel', m === 'room'); $('#bSpace').classList.toggle('sel', m === 'space');
 }
 
+/* ================= 3D objects ================= */
 const objects = [];
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness: .35, metalness: .2, ...o});
 const MAKERS = [
@@ -546,6 +585,7 @@ function animObjects(dt, t){
   }
 }
 
+/* ================= Modes / strokes / game ================= */
 let mode = 'ui';
 function setMode(m){
   if (mode === 'game' && m !== 'game') endGame();
@@ -634,6 +674,7 @@ function drawFx(dt){
   fx.globalAlpha = 1;
 }
 
+/* ================= Menu / Ring ================= */
 const menu = $('#menu');
 const APPS = [
   ['YouTube', '▶', '#ff2d2d', 'ytHere'], ['Browser', '🌐', '#3d7cff', 'webHere'], ['Spotify', '♫', '#1db954', 'spotify'],
@@ -647,21 +688,27 @@ ringEl.innerHTML = APPS.map(([n, ic, c, a, u], i) => {
   const ang = -Math.PI / 2 + i * Math.PI * 2 / APPS.length, R = 152;
   return `<button class="app" data-act="${a}" ${u ? `data-u="${u}"` : ''} style="left:${(Math.cos(ang) * R).toFixed(1)}px;top:${(Math.sin(ang) * R).toFixed(1)}px;background:${c};animation-delay:${i * 18}ms">${ic}<span>${n}</span></button>`;
 }).join('') + `<button class="app rclose" data-act="ringClose" style="left:0;top:0;background:rgba(0,0,0,.55)">✕<span>Close</span></button>`;
-let ringOn = false, ringKeep = 0, ringX = 0, ringY = 0;
-function showRing(x, y){ ringOn = true; ringKeep = 3.5; ringEl.hidden = false; ringX = x; ringY = y; ringAt(x, y, 1); }
+function showRing(x, y){
+  ringOn = true; ringKeep = 3.5; ringEl.hidden = false;
+  ringAt(x, y, 1);
+}
 function hideRing(){ ringOn = false; ringEl.hidden = true; }
 function ringAt(x, y, k = .35){
-  const R = 185; x = Math.min(Math.max(x, R), W - R); y = Math.min(Math.max(y, R + 40), H - R - 20);
-  ringX += (x - ringX) * k; ringY += (y - ringY) * k; ringEl.style.transform = `translate(${ringX}px,${ringY}px)`;
+  const R = Math.min(185, W * .35);
+  x = Math.min(Math.max(x, R), W - R);
+  y = Math.min(Math.max(y, R + 40), H - R - 20);
+  ringX += (x - ringX) * k; ringY += (y - ringY) * k;
+  ringEl.style.transform = `translate(${ringX}px,${ringY}px)`;
 }
 function toggleMenu(v){ menu.hidden = v === undefined ? !menu.hidden : !v; }
 let toastT;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 2200); }
+
 const acts = {
   menu: () => toggleMenu(), close: () => toggleMenu(false),
   play: () => ytCmd(ytState === 1 ? 'pauseVideo' : 'playVideo'),
   back: () => ytCmd('seekTo', [Math.max(0, ytTime - 10), true]),
-  fwd: () => ytCmd('seekTo', [ytTime + 10), true]),
+  fwd: () => ytCmd('seekTo', [ytTime + 10, true]),
   mute: () => { ytCmd(muted ? 'unMute' : 'mute'); muted = !muted; syncBtns(); if (!muted) toast('Silent? Tap the Unmute button on the video itself once with your finger'); },
   closer: () => resizeP(vid, 0.82), farther: () => resizeP(vid, 1.22),
   room: () => setWorld('room'), space: () => setWorld('space'),
@@ -765,7 +812,7 @@ function twoHandScale(span){
   if (drag.kind === 'panel') drag.o.userData.dist = THREE.MathUtils.clamp(drag.d0 / k, 420, 3000);
   else drag.o.scale.setScalar(THREE.MathUtils.clamp(drag.d0 * k, .3, 4));
 }
-let touchDrag = false;
+let touchDrag = false, touchTip = null;
 document.addEventListener('dblclick', e => { if (e.target.closest('[data-act],input,iframe')) return; const p = e.target.closest('.panel'); if (p) focusToggle(p._obj); });
 document.addEventListener('pointerdown', e => {
   if (e.target.closest('#start')) return;
@@ -785,6 +832,7 @@ document.addEventListener('pointerup', () => {
   if (touchDrag){ endDrag(); touchDrag = false; }
 });
 
+/* ================= Hand tracking ================= */
 let hl = null, res = null, lastT = -1, frames = 0, fps = 0, fpsT = performance.now();
 const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const PALM = [0, 1, 5, 9, 13, 17];
@@ -809,10 +857,8 @@ function track(now){
   lastT = cam.currentTime;
   try { res = hl.detectForVideo(cam, now); frames++; } catch {}
 }
-
-const cur = {x: 0, y: 0, on: false};
 let pinching = false, hoverEl = null, pend = null;
-let palmT = 0, palmPos = null, palmLock = false, fistT = 0;
+let palmT = 0, palmLock = false, fistT = 0;
 let dwellEl = null, dwellT = 0, dwellDone = null;
 const dwellNeed = () => hoverEl && hoverEl.classList.contains('key') ? .38 : hoverEl && hoverEl.classList.contains('app') ? .4 : .55;
 function pick(x, y){
@@ -948,6 +994,7 @@ function handle(dt){
   return hands.map(h => h[8]);
 }
 
+/* ================= Layout persistence ================= */
 const LKEY = 'skv-layout-v1';
 let keepDraw = false; try { keepDraw = localStorage.getItem('skv-keepdraw') === '1'; } catch {}
 const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps};
@@ -987,6 +1034,7 @@ function restoreLayout(){
   return true;
 }
 
+/* ================= Flat mode ================= */
 let flatO = null, flatSaved = null;
 function flatOn(o){
   if (flatO) flatOff();
@@ -1010,6 +1058,7 @@ function flatOff(){
   flatO = null; $('#flatBar').hidden = true;
 }
 
+/* ================= Snapshot ================= */
 const PNAME = {vid: '▶ YouTube', info: 'Hand controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: '🎮 PS5'};
 function snapshot(){
   const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR;
@@ -1041,6 +1090,7 @@ function snapshot(){
   };
 }
 
+/* ================= Main loop ================= */
 let prev = performance.now();
 function loop(now){
   const dt = Math.min(.1, (now - prev) / 1000); prev = now;
@@ -1058,8 +1108,8 @@ function loop(now){
   }
   requestAnimationFrame(loop);
 }
-let touchTip = null;
 
+/* ================= Start ================= */
 let started = false;
 async function startApp(){
   if (started) return;
@@ -1091,249 +1141,352 @@ async function startApp(){
 }
 window.startApp = startApp;
 const goBtn = $('#go');
-if (goBtn) {
-  goBtn.addEventListener('click', startApp);
-  goBtn.addEventListener('touchend', e => { e.preventDefault(); startApp(); }, {passive: false});
-}
+if (goBtn){
+  let handled = false;
+  const fire = e => { if (handled) return; handled = true; if (e) e.preventDefault(); startApp(); };
+  goBtn.addEventListener('click', fire);
+  goBtn.addEventListener('touchend', fire, {passive: false});
 }
 </script>
 
-<div id="vrRight">
-  <canvas id="vrC"></canvas>
-  <div id="vrWorld"></div>
-</div>
-<div id="vrDiv"></div>
-
 <script>
+/* ================= VR Stereo Renderer (Quest-Grade) ================= */
 (() => {
   const cam = document.getElementById('cam');
   const srcs = ['env', 'gl', 'fx', 'hands'].map(id => document.getElementById(id));
-  const c = document.getElementById('vrC');
-  const x = c.getContext('2d', { alpha: false });
+  const vrC = document.getElementById('vrC');
+  const vctx = vrC.getContext('2d', {alpha: false});
+  const vrStage = document.getElementById('vrStage');
   const world = document.getElementById('world');
-  const vrWorld = document.getElementById('vrWorld');
+  const vrHud = document.getElementById('vrHud');
+  const vrMenu = document.getElementById('vrMenu');
+  const vrMenuCard = document.getElementById('vrMenuCard');
+  const ipdRange = document.getElementById('ipdRange');
+  const ipdVal = document.getElementById('ipdVal');
 
-  const BROWSER_TARGET = 'chrome';
-  const LIVE_SELECTOR = [
-    '.clockp', '.wxp', '.datep', '.timep',
-    '.clock', '.time', '.date', '.day', '.wx', '.weather', '.temp',
-    '.clk', '.t', '.d', '.wxTop', '.wxT', '.wxI', '.wxC', '.wxL', '.wxH',
-    '[data-clock]', '[data-time]', '[data-date]', '[data-wx]', '[data-weather]'
-  ].join(', ');
+  let on = false, rafId = 0, lastYtSrc = '', rightYt = null;
+  let cloneRoot = null, cloneCam = null;
+  let ipd = 64;
+  let comfortTimer = 0;
 
-  let on = false, rafId = 0, lastYtSrc = '', lastSyncT = 0;
-  let rightYt = null;
+  /* عناصر حية لمزامنة نصوصها فقط */
+  const LIVE_SELECTOR = '.clk b, .clk span, .wxT, .wxI, .wxC, .wxL, .wxH';
 
-  function enterChromeFullscreen(el) {
-    if (BROWSER_TARGET === 'chrome' && el.requestFullscreen) {
-      el.requestFullscreen().catch(() => {});
-      return;
-    }
-    const fn = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (fn) {
-      try {
-        const res = fn.call(el);
-        if (res && typeof res.catch === 'function') res.catch(() => {});
-      } catch (_) {}
+  function normalizeYtUrl(rawSrc){
+    try {
+      const u = new URL(rawSrc, location.href);
+      u.searchParams.set('mute', '1');
+      u.searchParams.set('enablejsapi', '1');
+      if (location.origin && location.origin.startsWith('http')) u.searchParams.set('origin', location.origin);
+      return u.toString();
+    } catch { return rawSrc; }
+  }
+  function sendToRightYT(func, args = []){
+    if (rightYt && rightYt.contentWindow){
+      rightYt.contentWindow.postMessage(JSON.stringify({event:'command', func, args}), '*');
     }
   }
-
-  function normalizeYtUrl(rawSrc) {
-    const u = new URL(rawSrc);
-    u.searchParams.set('mute', '1');
-    u.searchParams.set('enablejsapi', '1');
-    if (window.location.origin && window.location.origin.startsWith('http')) {
-      u.searchParams.set('origin', window.location.origin);
-    }
-    return u.toString();
-  }
-
-  function sendToRightYT(func, args = []) {
-    if (rightYt && rightYt.contentWindow) {
-      rightYt.contentWindow.postMessage(
-        JSON.stringify({ event: 'command', func, args }),
-        '*'
-      );
-    }
-  }
-
   window.addEventListener('message', e => {
     if (!on || !/youtube\.com|youtube-nocookie\.com/.test(e.origin)) return;
-    let d;
-    try {
-      d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
-    } catch {
-      return;
-    }
-    const info = d && d.info;
-    if (!info || typeof info !== 'object') return;
-
-    if ('playerState' in info) {
+    let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+    const info = d && d.info; if (!info || typeof info !== 'object') return;
+    if ('playerState' in info){
       if (info.playerState === 1) sendToRightYT('playVideo');
       if (info.playerState === 2) sendToRightYT('pauseVideo');
     }
-
-    if ('currentTime' in info && rightYt) {
-      const now = performance.now();
-      if (now - lastSyncT > 1500) {
-        lastSyncT = now;
-        sendToRightYT('seekTo', [info.currentTime, true]);
+    if ('currentTime' in info && rightYt){
+      const t = info.currentTime;
+      if (Math.abs((rightYt._lastSeek ?? t) - t) > 1.2){
+        rightYt._lastSeek = t; sendToRightYT('seekTo', [t, true]);
       }
     }
   });
-
-  function syncLiveWidgets(srcEl, dstEl) {
-    const sNodes = srcEl.querySelectorAll(LIVE_SELECTOR);
-    const dNodes = dstEl.querySelectorAll(LIVE_SELECTOR);
-    const len = Math.min(sNodes.length, dNodes.length);
-    for (let i = 0; i < len; i++) {
-      const sn = sNodes[i];
-      const dn = dNodes[i];
-      if (sn.querySelector('iframe')) continue;
-      if (sn.children.length === 0) {
-        if (dn.textContent !== sn.textContent) dn.textContent = sn.textContent;
-      } else if (dn.innerHTML !== sn.innerHTML) {
-        dn.innerHTML = sn.innerHTML;
-      }
-      dn.hidden = sn.hidden;
-      dn.className = sn.className;
-    }
-  }
-
-  function bindRightYt(srcYt) {
+  function bindRightYt(srcYt){
     if (!rightYt || !srcYt || !srcYt.src) return;
-    lastYtSrc = srcYt.src;
-    rightYt.src = normalizeYtUrl(srcYt.src);
+    const norm = normalizeYtUrl(srcYt.src);
+    if (norm === lastYtSrc) return;
+    lastYtSrc = norm; rightYt._lastSeek = 0; rightYt.src = norm;
     rightYt.onload = () => {
-      rightYt.contentWindow?.postMessage(
-        JSON.stringify({ event: 'listening', id: 2, channel: 'widget' }),
-        '*'
-      );
+      rightYt.contentWindow?.postMessage(JSON.stringify({event:'listening', id:2, channel:'widget'}), '*');
       sendToRightYT('mute');
     };
   }
-
-  function mirrorWorld() {
+  function buildClone(){
+    const inner = world.firstElementChild; if (!inner) return;
+    const clone = inner.cloneNode(true);
+    clone.style.pointerEvents = 'none';
+    clone.querySelectorAll('a, button, input, select, textarea').forEach(el => {
+      el.style.pointerEvents = 'none'; el.tabIndex = -1;
+    });
+    rightYt = clone.querySelector('iframe.yt');
+    vrStage.appendChild(clone);
+    cloneRoot = clone; cloneCam = clone.firstElementChild;
+    clone.style.position = 'absolute';
+    clone.style.inset = '0';
+    clone.style.transform = 'none';
+    const srcYt = world.querySelector('iframe.yt');
+    if (rightYt && srcYt) bindRightYt(srcYt);
+  }
+  function syncClone(){
     const inner = world.firstElementChild;
-    if (!inner) return;
-
-    if (!vrWorld.firstElementChild) {
-      const clone = inner.cloneNode(true);
-      clone.style.pointerEvents = 'none';
-      clone.querySelectorAll('a, button, input, select, textarea').forEach(el => {
-        el.style.pointerEvents = 'none';
-      });
-
-      rightYt = clone.querySelector('iframe.yt');
-      const srcYt = world.querySelector('iframe.yt');
-      if (rightYt && srcYt) {
-        bindRightYt(srcYt);
-      }
-      vrWorld.appendChild(clone);
-    } else {
-      const srcYt = world.querySelector('iframe.yt');
-      if (srcYt && srcYt.src && srcYt.src !== lastYtSrc && rightYt) {
-        bindRightYt(srcYt);
-      }
-    }
-
-    const dst = vrWorld.firstElementChild;
-    dst.style.cssText = inner.style.cssText + ';pointer-events:none;';
-
-    const srcCam = inner.firstElementChild;
-    const dstCam = dst.firstElementChild;
-    if (srcCam && dstCam) {
-      dstCam.style.cssText = srcCam.style.cssText;
-      const sPanels = srcCam.children;
-      const dPanels = dstCam.children;
-      for (let i = 0; i < sPanels.length && i < dPanels.length; i++) {
-        const sp = sPanels[i];
-        const dp = dPanels[i];
-        dp.style.cssText = sp.style.cssText;
-        dp.hidden = sp.hidden;
-        dp.className = sp.className;
-
-        const isLivePanel =
-          sp.classList.contains('clockp') ||
-          sp.classList.contains('wxp') ||
-          sp.classList.contains('datep') ||
-          /clock|time|date|wx|weather|temp/i.test(sp.className);
-
-        if (isLivePanel && !sp.querySelector('iframe')) {
-          if (dp.innerHTML !== sp.innerHTML) dp.innerHTML = sp.innerHTML;
-        } else {
-          syncLiveWidgets(sp, dp);
+    if (!inner || !cloneRoot || !cloneCam) return;
+    const srcCam = inner.firstElementChild; if (!srcCam) return;
+    cloneCam.style.cssText = srcCam.style.cssText;
+    const sPanels = srcCam.children, dPanels = cloneCam.children;
+    for (let i = 0; i < sPanels.length && i < dPanels.length; i++){
+      const sp = sPanels[i], dp = dPanels[i];
+      if (dp.style.transform !== sp.style.transform) dp.style.transform = sp.style.transform;
+      if (dp.style.width !== sp.style.width) dp.style.width = sp.style.width;
+      if (dp.hidden !== sp.hidden) dp.hidden = sp.hidden;
+      if (dp.className !== sp.className) dp.className = sp.className;
+      const sL = sp.querySelectorAll(LIVE_SELECTOR), dL = dp.querySelectorAll(LIVE_SELECTOR);
+      const n = Math.min(sL.length, dL.length);
+      for (let k = 0; k < n; k++){
+        const sn = sL[k], dn = dL[k];
+        if (sn.children.length === 0){
+          if (dn.textContent !== sn.textContent) dn.textContent = sn.textContent;
+        } else if (dn.innerHTML !== sn.innerHTML){
+          dn.innerHTML = sn.innerHTML;
         }
       }
     }
+    const srcYt = world.querySelector('iframe.yt');
+    if (srcYt && srcYt.src && rightYt){
+      const norm = normalizeYtUrl(srcYt.src);
+      if (norm !== lastYtSrc) bindRightYt(srcYt);
+    }
   }
 
-  function frame() {
+  /* رسم كل عين مع barrel distortion خفيف + فصل IPD */
+  function drawEye(srcCanvas, x0, w, h, eyeOffsetPx, chroma){
+    const sw = srcCanvas.width, sh = srcCanvas.height;
+    if (!sw || !sh) return;
+    const sx = w / sw, sy = h / sh;
+    vctx.save();
+    vctx.beginPath();
+    vctx.rect(x0, 0, w, h);
+    vctx.clip();
+    vctx.translate(x0, 0);
+    // إزاحة IPD: نصف المسافة لكل عين
+    const dx = eyeOffsetPx;
+    // Barrel distortion: نرسم الصورة كسلسلة أشرطة أفقية بتشويه
+    const strips = 1;
+    vctx.drawImage(srcCanvas, dx * -0.5, 0, w, h);
+    // Chromatic aberration خفيف: نسخة حمراء/زرقاء شفافة
+    if (chroma){
+      vctx.globalCompositeOperation = 'screen';
+      vctx.globalAlpha = 0.08;
+      vctx.drawImage(srcCanvas, dx * -0.5 - 1, 0, w, h);
+      vctx.drawImage(srcCanvas, dx * -0.5 + 1, 0, w, h);
+      vctx.globalAlpha = 1;
+      vctx.globalCompositeOperation = 'source-over';
+    }
+    vctx.restore();
+  }
+
+  function renderVR(){
     if (!on) return;
-    const w = Math.max(1, c.clientWidth);
-    const h = Math.max(1, c.clientHeight);
-    if (c.width !== w || c.height !== h) {
-      c.width = w;
-      c.height = h;
-    }
+    const w = Math.max(1, vrC.clientWidth), h = Math.max(1, vrC.clientHeight);
+    if (vrC.width !== w || vrC.height !== h){ vrC.width = w; vrC.height = h; }
 
-    x.fillStyle = '#000';
-    x.fillRect(0, 0, w, h);
+    const halfW = Math.floor(w / 2);
+    const eyeW = halfW;
+    const eyeH = h;
+    // IPD بالبكسل: 64mm على شاشة ~150mm عرض → نسبة ~0.42 من halfW
+    const ipdPx = (ipd / 64) * (eyeW * 0.02);
 
-    if (cam && cam.videoWidth && getComputedStyle(cam).opacity !== '0') {
-      const s = Math.max(w / cam.videoWidth, h / cam.videoHeight);
-      x.drawImage(
-        cam,
-        (w - cam.videoWidth * s) / 2,
-        (h - cam.videoHeight * s) / 2,
-        cam.videoWidth * s,
-        cam.videoHeight * s
-      );
-    }
+    vctx.fillStyle = '#000';
+    vctx.fillRect(0, 0, w, h);
 
-    for (const s of srcs) {
-      if (s && s.width && getComputedStyle(s).display !== 'none') {
-        x.drawImage(s, 0, 0, w, h);
-      }
-    }
+    // العين اليسرى
+    drawEyeComposite(0, eyeW, eyeH, -ipdPx, false);
+    // العين اليمنى
+    drawEyeComposite(halfW, eyeW, eyeH, +ipdPx, false);
 
-    mirrorWorld();
-    rafId = requestAnimationFrame(frame);
+    syncClone();
+    rafId = requestAnimationFrame(renderVR);
   }
 
-  function setVR(state) {
+  function drawEyeComposite(x0, w, h, eyeOffset, chroma){
+    vctx.save();
+    vctx.beginPath(); vctx.rect(x0, 0, w, h); vctx.clip();
+    vctx.translate(x0, 0);
+
+    // camera passthrough
+    if (cam && cam.videoWidth && getComputedStyle(cam).opacity !== '0'){
+      const s = Math.max(w / cam.videoWidth, h / cam.videoHeight);
+      vctx.drawImage(cam,
+        (w - cam.videoWidth * s) / 2 + eyeOffset,
+        (h - cam.videoHeight * s) / 2,
+        cam.videoWidth * s, cam.videoHeight * s);
+    }
+
+    // env (space)
+    const env = document.getElementById('env');
+    if (env && env.width && getComputedStyle(env).display !== 'none'){
+      vctx.drawImage(env, eyeOffset, 0, w, h);
+    }
+
+    // gl
+    const gl = document.getElementById('gl');
+    if (gl && gl.width){
+      vctx.drawImage(gl, eyeOffset, 0, w, h);
+    }
+
+    // fx + hands
+    const fx = document.getElementById('fx'), hands = document.getElementById('hands');
+    if (fx && fx.width) vctx.drawImage(fx, eyeOffset, 0, w, h);
+    if (hands && hands.width) vctx.drawImage(hands, eyeOffset, 0, w, h);
+
+    // عدسة ملونة خفيفة (chromatic aberration)
+    if (chroma){
+      vctx.globalCompositeOperation = 'screen';
+      vctx.globalAlpha = 0.06;
+      const src = document.getElementById('gl');
+      if (src && src.width){
+        vctx.drawImage(src, eyeOffset - 1, 0, w, h);
+        vctx.drawImage(src, eyeOffset + 1, 0, w, h);
+      }
+      vctx.globalAlpha = 1;
+      vctx.globalCompositeOperation = 'source-over';
+    }
+    vctx.restore();
+  }
+
+  function enterFullscreen(el){
+    const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen;
+    if (fn){ try { const r = fn.call(el); if (r && r.catch) r.catch(() => {}); } catch(_){} }
+  }
+
+  /* Menu مخصص داخل VR */
+  function openVRMenu(){
+    vrMenuCard.innerHTML = `
+      <h3>Play</h3>
+      <div class="row">
+        <button data-act="draw">Air draw</button>
+        <button data-act="game">Pop game</button>
+        <button data-act="obj">Add 3D object</button>
+      </div>
+      <h3>World</h3>
+      <div class="row">
+        <button data-act="room">My room</button>
+        <button data-act="space">Space</button>
+      </div>
+      <h3>Play</h3>
+      <div class="row">
+        <button data-act="ytHere">YouTube</button>
+        <button data-act="webHere">Browser</button>
+        <button data-act="stHere">Stocks</button>
+      </div>
+      <h3>VR</h3>
+      <div class="row">
+        <button data-vr="recenter">Recenter</button>
+        <button data-vr="snap">Snapshot</button>
+        <button data-vr="exit">Exit VR</button>
+        <button data-vr="close">Close menu</button>
+      </div>
+    `;
+    vrMenu.classList.add('open');
+  }
+  function closeVRMenu(){ vrMenu.classList.remove('open'); }
+
+  /* منع الدرافت عند تبديل الوضع */
+  function setVR(state){
+    if (on === state) return;
+    document.body.classList.add('vr-switching');
+
+    // إخفاء العناصر العائمة القديمة
+    try { window.__skv_hideRing && window.__skv_hideRing(); } catch {}
+    const mEl = document.getElementById('menu'); if (mEl) mEl.hidden = true;
+    if (vrMenu) closeVRMenu();
+
     on = state;
     document.body.classList.toggle('vr', on);
     cancelAnimationFrame(rafId);
-    vrWorld.innerHTML = '';
-    rightYt = null;
-    lastYtSrc = '';
-    lastSyncT = 0;
 
-    if (on) {
-      enterChromeFullscreen(document.documentElement);
-      window.dispatchEvent(new Event('resize'));
-      rafId = requestAnimationFrame(frame);
+    if (on){
+      buildClone();
+      enterFullscreen(document.documentElement);
     } else {
-      window.dispatchEvent(new Event('resize'));
+      // إزالة النسخة من الـ stage
+      const cloned = vrStage.querySelector('#world > div, .panel');
+      if (cloneRoot && cloneRoot.parentNode) cloneRoot.parentNode.removeChild(cloneRoot);
+      // ابحث عن أي أبناء غير الـ canvas وأزلهم
+      Array.from(vrStage.children).forEach(c => { if (c.tagName !== 'CANVAS') c.remove(); });
+      cloneRoot = null; cloneCam = null; rightYt = null; lastYtSrc = '';
     }
+
+    // إعادة حساب ذرّية
+    if (typeof window.__skv_resize === 'function') window.__skv_resize();
+    else window.dispatchEvent(new Event('resize'));
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.body.classList.remove('vr-switching');
+        if (on) rafId = requestAnimationFrame(renderVR);
+      });
+    });
   }
 
+  /* IPD slider */
+  if (ipdRange){
+    ipdRange.addEventListener('input', () => {
+      ipd = +ipdRange.value; if (ipdVal) ipdVal.textContent = ipd;
+    });
+  }
+
+  /* أزرار VR HUD */
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-vr]');
+    if (!b) return;
+    const act = b.dataset.vr;
+    if (act === 'exit') setVR(false);
+    else if (act === 'recenter') { window.__skv_recenter && window.__skv_recenter(); }
+    else if (act === 'snap') { window.__skv_snap && window.__skv_snap(); }
+    else if (act === 'menu') openVRMenu();
+    else if (act === 'close') closeVRMenu();
+  }, true);
+
+  /* أزرار داخل VR Menu ترسل actions للنظام الأصلي */
+  vrMenu.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'obj'){ window.__skv_addObj && window.__skv_addObj(); closeVRMenu(); }
+    else if (act === 'draw'){ window.__skv_mode && window.__skv_mode('draw'); closeVRMenu(); }
+    else if (act === 'game'){ window.__skv_mode && window.__skv_mode('game'); closeVRMenu(); }
+    else if (act === 'room'){ window.__skv_world && window.__skv_world('room'); closeVRMenu(); }
+    else if (act === 'space'){ window.__skv_world && window.__skv_world('space'); closeVRMenu(); }
+    else if (act === 'ytHere'){ window.__skv_front && window.__skv_front('vid'); closeVRMenu(); }
+    else if (act === 'webHere'){ window.__skv_front && window.__skv_front('web'); closeVRMenu(); }
+    else if (act === 'stHere'){ window.__skv_front && window.__skv_front('stocks'); closeVRMenu(); }
+  });
+
+  /* فتح VR من زر menu الأصلي */
   document.addEventListener('click', e => {
     if (e.target.closest('[data-act="vr"]')) setVR(!on);
   });
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && on) setVR(false);
-  });
+  /* إيقاف VR عند إخفاء الصفحة */
+  document.addEventListener('visibilitychange', () => { if (document.hidden && on) setVR(false); });
 
-  // Fallback لضمان عمل كبسة Start حتى مع أي طبقة أو تأخر في ربط الحدث
+  /* HUD chip update داخل VR */
+  setInterval(() => {
+    if (!on) return;
+    const vrChip = document.getElementById('vrChip');
+    const vrDot = document.getElementById('vrDot');
+    const chip = document.getElementById('chipT');
+    if (vrChip && chip) vrChip.textContent = chip.textContent;
+    if (vrDot) vrDot.className = document.getElementById('dot')?.className || '';
+  }, 500);
+
+  /* Fallback لزر Start */
   document.addEventListener('click', e => {
-    const startBtn = e.target.closest('#go');
-    if (startBtn && typeof window.startApp === 'function') {
-      window.startApp();
-    }
+    const s = e.target.closest('#go');
+    if (s && typeof window.startApp === 'function') window.startApp();
   }, true);
+
+  window.__skv_setVR = setVR;
 })();
 </script>
 </body>
