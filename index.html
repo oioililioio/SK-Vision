@@ -103,7 +103,10 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 /* ========== VR Mode (Quest-Grade Stereo) ========== */
 #vrStage{position:fixed;inset:0;z-index:20;display:none;background:#000;pointer-events:none}
 body.vr #vrStage{display:block}
-#vrStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#vrC{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#vrStage .eye{position:absolute;top:0;width:50%;height:100%;overflow:hidden}
+#vrStage .eye *{pointer-events:none !important}
+#vrHud .cross,#vrHud .comfort{display:none}
 #vrDiv{position:fixed;top:0;left:50%;width:2px;height:100%;background:#000;z-index:30;display:none;pointer-events:none}
 body.vr #vrDiv{display:block}
 body.vr #cam,body.vr #env,body.vr #gl,body.vr #fx,body.vr #hands,body.vr #world,body.vr #hud{
@@ -246,7 +249,7 @@ let palmPos = null;
 
 function resize(){
   const oldW = W, oldH = H;
-  W = innerWidth; H = innerHeight;
+  W = document.body.classList.contains('vr') ? Math.floor(innerWidth / 2) : innerWidth; H = innerHeight;
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
   css.setSize(W, H);
@@ -1164,8 +1167,8 @@ if (goBtn){
   const ipdRange = document.getElementById('ipdRange');
   const ipdVal = document.getElementById('ipdVal');
 
-  let on = false, rafId = 0, lastYtSrc = '', rightYt = null;
-  let cloneRoot = null, cloneCam = null;
+  let on = false, rafId = 0, lastYtSrc = '';
+  let eyes = [], yts = [];
   let ipd = 64;
   let comfortTimer = 0;
 
@@ -1182,9 +1185,7 @@ if (goBtn){
     } catch { return rawSrc; }
   }
   function sendToRightYT(func, args = []){
-    if (rightYt && rightYt.contentWindow){
-      rightYt.contentWindow.postMessage(JSON.stringify({event:'command', func, args}), '*');
-    }
+    yts.forEach(f => f.contentWindow?.postMessage(JSON.stringify({event:'command', func, args}), '*'));
   }
   window.addEventListener('message', e => {
     if (!on || !/youtube\.com|youtube-nocookie\.com/.test(e.origin)) return;
@@ -1194,161 +1195,105 @@ if (goBtn){
       if (info.playerState === 1) sendToRightYT('playVideo');
       if (info.playerState === 2) sendToRightYT('pauseVideo');
     }
-    if ('currentTime' in info && rightYt){
+    if ('currentTime' in info && yts.length){
       const t = info.currentTime;
-      if (Math.abs((rightYt._lastSeek ?? t) - t) > 1.2){
-        rightYt._lastSeek = t; sendToRightYT('seekTo', [t, true]);
-      }
+      if (Math.abs((yts[0]._lastSeek ?? t) - t) > 1.2) sendToRightYT('seekTo', [t, true]);
+      yts[0]._lastSeek = t;
     }
   });
-  function bindRightYt(srcYt){
-    if (!rightYt || !srcYt || !srcYt.src) return;
+  function bindYts(srcYt){
+    if (!yts.length || !srcYt || !srcYt.src) return;
     const norm = normalizeYtUrl(srcYt.src);
     if (norm === lastYtSrc) return;
-    lastYtSrc = norm; rightYt._lastSeek = 0; rightYt.src = norm;
-    rightYt.onload = () => {
-      rightYt.contentWindow?.postMessage(JSON.stringify({event:'listening', id:2, channel:'widget'}), '*');
-      sendToRightYT('mute');
-    };
-  }
-  function buildClone(){
-    const inner = world.firstElementChild; if (!inner) return;
-    const clone = inner.cloneNode(true);
-    clone.style.pointerEvents = 'none';
-    clone.querySelectorAll('a, button, input, select, textarea').forEach(el => {
-      el.style.pointerEvents = 'none'; el.tabIndex = -1;
+    lastYtSrc = norm;
+    yts.forEach(f => {
+      f._lastSeek = undefined;
+      f.onload = () => {
+        f.contentWindow?.postMessage(JSON.stringify({event:'listening', id:2, channel:'widget'}), '*');
+        sendToRightYT('mute');
+      };
+      f.src = norm;
     });
-    rightYt = clone.querySelector('iframe.yt');
-    vrStage.appendChild(clone);
-    cloneRoot = clone; cloneCam = clone.firstElementChild;
-    clone.style.position = 'absolute';
-    clone.style.inset = '0';
-    clone.style.transform = 'none';
-    const srcYt = world.querySelector('iframe.yt');
-    if (rightYt && srcYt) bindRightYt(srcYt);
+  }
+  /* نسخة متطابقة من النوافذ لكل عين */
+  function buildClone(){
+    removeClones();
+    const inner = world.firstElementChild; if (!inner) return;
+    eyes = [0, 1].map(i => {
+      const box = document.createElement('div');
+      box.className = 'eye'; box.style.left = i ? '50%' : '0';
+      const root = inner.cloneNode(true);
+      box.appendChild(root); vrStage.appendChild(box);
+      return {box, root};
+    });
+    yts = eyes.map(e => e.root.querySelector('iframe.yt')).filter(Boolean);
+    bindYts(world.querySelector('iframe.yt'));
+  }
+  function removeClones(){
+    eyes.forEach(e => e.box.remove());
+    eyes = []; yts = []; lastYtSrc = '';
+  }
+  function syncNode(s, d){
+    if (d.style && d.style.cssText !== s.style.cssText) d.style.cssText = s.style.cssText;
+    const c = s.getAttribute('class');
+    if (c !== null && d.getAttribute('class') !== c) d.setAttribute('class', c);
+    if (d.hidden !== s.hidden) d.hidden = s.hidden;
   }
   function syncClone(){
     const inner = world.firstElementChild;
-    if (!inner || !cloneRoot || !cloneCam) return;
-    const srcCam = inner.firstElementChild; if (!srcCam) return;
-    cloneCam.style.cssText = srcCam.style.cssText;
-    const sPanels = srcCam.children, dPanels = cloneCam.children;
-    for (let i = 0; i < sPanels.length && i < dPanels.length; i++){
-      const sp = sPanels[i], dp = dPanels[i];
-      if (dp.style.transform !== sp.style.transform) dp.style.transform = sp.style.transform;
-      if (dp.style.width !== sp.style.width) dp.style.width = sp.style.width;
-      if (dp.hidden !== sp.hidden) dp.hidden = sp.hidden;
-      if (dp.className !== sp.className) dp.className = sp.className;
-      const sL = sp.querySelectorAll(LIVE_SELECTOR), dL = dp.querySelectorAll(LIVE_SELECTOR);
-      const n = Math.min(sL.length, dL.length);
-      for (let k = 0; k < n; k++){
-        const sn = sL[k], dn = dL[k];
-        if (sn.children.length === 0){
-          if (dn.textContent !== sn.textContent) dn.textContent = sn.textContent;
-        } else if (dn.innerHTML !== sn.innerHTML){
-          dn.innerHTML = sn.innerHTML;
-        }
+    if (!inner || !eyes.length) return;
+    const src = [inner, ...inner.querySelectorAll('*')];
+    const dst = eyes.map(e => [e.root, ...e.root.querySelectorAll('*')]);
+    if (dst.some(d => d.length !== src.length)){ buildClone(); return; }
+    src.forEach((s, i) => dst.forEach(list => {
+      const d = list[i];
+      syncNode(s, d);
+      if (s.tagName === 'CANVAS'){
+        if (d.width !== s.width || d.height !== s.height){ d.width = s.width; d.height = s.height; }
+        if (s.width && s.height){ const x = d.getContext('2d'); x.clearRect(0, 0, d.width, d.height); x.drawImage(s, 0, 0); }
+      } else if (s.matches(LIVE_SELECTOR) && d.innerHTML !== s.innerHTML){
+        d.innerHTML = s.innerHTML;
       }
-    }
-    const srcYt = world.querySelector('iframe.yt');
-    if (srcYt && srcYt.src && rightYt){
-      const norm = normalizeYtUrl(srcYt.src);
-      if (norm !== lastYtSrc) bindRightYt(srcYt);
-    }
+    }));
+    bindYts(world.querySelector('iframe.yt'));
   }
 
-  /* رسم كل عين مع barrel distortion خفيف + فصل IPD */
-  function drawEye(srcCanvas, x0, w, h, eyeOffsetPx, chroma){
-    const sw = srcCanvas.width, sh = srcCanvas.height;
-    if (!sw || !sh) return;
-    const sx = w / sw, sy = h / sh;
-    vctx.save();
-    vctx.beginPath();
-    vctx.rect(x0, 0, w, h);
-    vctx.clip();
-    vctx.translate(x0, 0);
-    // إزاحة IPD: نصف المسافة لكل عين
-    const dx = eyeOffsetPx;
-    // Barrel distortion: نرسم الصورة كسلسلة أشرطة أفقية بتشويه
-    const strips = 1;
-    vctx.drawImage(srcCanvas, dx * -0.5, 0, w, h);
-    // Chromatic aberration خفيف: نسخة حمراء/زرقاء شفافة
-    if (chroma){
-      vctx.globalCompositeOperation = 'screen';
-      vctx.globalAlpha = 0.08;
-      vctx.drawImage(srcCanvas, dx * -0.5 - 1, 0, w, h);
-      vctx.drawImage(srcCanvas, dx * -0.5 + 1, 0, w, h);
-      vctx.globalAlpha = 1;
-      vctx.globalCompositeOperation = 'source-over';
-    }
-    vctx.restore();
-  }
-
+  /* رسم العينين: نفس الصورة بالضبط */
   function renderVR(){
     if (!on) return;
-    const w = Math.max(1, vrC.clientWidth), h = Math.max(1, vrC.clientHeight);
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const cw = vrC.clientWidth, ch = vrC.clientHeight;
+    const w = Math.max(1, Math.round(cw * dpr)), h = Math.max(1, Math.round(ch * dpr));
     if (vrC.width !== w || vrC.height !== h){ vrC.width = w; vrC.height = h; }
-
-    const halfW = Math.floor(w / 2);
-    const eyeW = halfW;
-    const eyeH = h;
-    // IPD بالبكسل: 64mm على شاشة ~150mm عرض → نسبة ~0.42 من halfW
-    const ipdPx = (ipd / 64) * (eyeW * 0.02);
+    const eyeW = Math.floor(w / 2);
+    /* شريط IPD يقرّب أو يبعّد الصورتين (64 = بدون إزاحة) */
+    const shift = ipd - 64;
 
     vctx.fillStyle = '#000';
     vctx.fillRect(0, 0, w, h);
-
-    // العين اليسرى
-    drawEyeComposite(0, eyeW, eyeH, -ipdPx, false);
-    // العين اليمنى
-    drawEyeComposite(halfW, eyeW, eyeH, +ipdPx, false);
+    drawEyeComposite(0, eyeW, h, -shift * dpr);
+    drawEyeComposite(w - eyeW, eyeW, h, shift * dpr);
 
     syncClone();
+    eyes.forEach((e, i) => { e.root.style.translate = (i ? shift : -shift) + 'px 0'; });
     rafId = requestAnimationFrame(renderVR);
   }
 
-  function drawEyeComposite(x0, w, h, eyeOffset, chroma){
+  function drawEyeComposite(x0, w, h, offset){
     vctx.save();
     vctx.beginPath(); vctx.rect(x0, 0, w, h); vctx.clip();
-    vctx.translate(x0, 0);
+    vctx.translate(x0 + offset, 0);
 
-    // camera passthrough
-    if (cam && cam.videoWidth && getComputedStyle(cam).opacity !== '0'){
+    /* الكاميرا: نفحص style المباشر لأن وضع VR يخفي العنصر الأصلي بالـ CSS */
+    if (cam && cam.videoWidth && cam.style.opacity !== '0'){
       const s = Math.max(w / cam.videoWidth, h / cam.videoHeight);
-      vctx.drawImage(cam,
-        (w - cam.videoWidth * s) / 2 + eyeOffset,
-        (h - cam.videoHeight * s) / 2,
+      vctx.drawImage(cam, (w - cam.videoWidth * s) / 2, (h - cam.videoHeight * s) / 2,
         cam.videoWidth * s, cam.videoHeight * s);
     }
-
-    // env (space)
-    const env = document.getElementById('env');
-    if (env && env.width && getComputedStyle(env).display !== 'none'){
-      vctx.drawImage(env, eyeOffset, 0, w, h);
-    }
-
-    // gl
-    const gl = document.getElementById('gl');
-    if (gl && gl.width){
-      vctx.drawImage(gl, eyeOffset, 0, w, h);
-    }
-
-    // fx + hands
-    const fx = document.getElementById('fx'), hands = document.getElementById('hands');
-    if (fx && fx.width) vctx.drawImage(fx, eyeOffset, 0, w, h);
-    if (hands && hands.width) vctx.drawImage(hands, eyeOffset, 0, w, h);
-
-    // عدسة ملونة خفيفة (chromatic aberration)
-    if (chroma){
-      vctx.globalCompositeOperation = 'screen';
-      vctx.globalAlpha = 0.06;
-      const src = document.getElementById('gl');
-      if (src && src.width){
-        vctx.drawImage(src, eyeOffset - 1, 0, w, h);
-        vctx.drawImage(src, eyeOffset + 1, 0, w, h);
-      }
-      vctx.globalAlpha = 1;
-      vctx.globalCompositeOperation = 'source-over';
+    for (const c of srcs){
+      if (!c || !c.width || !c.height) continue;
+      if (c.id === 'env' && getComputedStyle(c).display === 'none') continue;
+      vctx.drawImage(c, 0, 0, w, h);
     }
     vctx.restore();
   }
@@ -1404,21 +1349,13 @@ if (goBtn){
     document.body.classList.toggle('vr', on);
     cancelAnimationFrame(rafId);
 
-    if (on){
-      buildClone();
-      enterFullscreen(document.documentElement);
-    } else {
-      // إزالة النسخة من الـ stage
-      const cloned = vrStage.querySelector('#world > div, .panel');
-      if (cloneRoot && cloneRoot.parentNode) cloneRoot.parentNode.removeChild(cloneRoot);
-      // ابحث عن أي أبناء غير الـ canvas وأزلهم
-      Array.from(vrStage.children).forEach(c => { if (c.tagName !== 'CANVAS') c.remove(); });
-      cloneRoot = null; cloneCam = null; rightYt = null; lastYtSrc = '';
-    }
+    if (on) enterFullscreen(document.documentElement);
+    else removeClones();
 
-    // إعادة حساب ذرّية
+    // إعادة حساب المقاسات (نصف الشاشة داخل VR)
     if (typeof window.__skv_resize === 'function') window.__skv_resize();
     else window.dispatchEvent(new Event('resize'));
+    if (on) buildClone();
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
