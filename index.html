@@ -68,10 +68,10 @@ button.flash{transform:scale(.92);background:var(--acc);color:#001018}
 .pctl{position:absolute;top:-92px;right:10px;display:flex;gap:12px}
 .pctl button{width:80px;min-height:80px;padding:0;font-size:40px;background:var(--glass);touch-action:manipulation}
 #flatBar{top:auto;bottom:max(92px,calc(env(safe-area-inset-bottom) + 84px))}
-#ring{position:absolute;left:0;top:0;width:0;height:0;pointer-events:auto;will-change:transform}
-.app{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;min-height:0;padding:0;border-radius:50%;font-size:22px;border:2px solid rgba(255,255,255,.3);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:pop .35s cubic-bezier(.2,1.4,.4,1) both;touch-action:manipulation}
+#ring{--gx:min(58px,10.8vw);--gy:60px;position:absolute;left:0;top:0;width:0;height:0;pointer-events:auto;will-change:transform}
+.app{position:absolute;width:min(48px,9.8vw);height:min(48px,9.8vw);margin:calc(min(48px,9.8vw) / -2) 0 0 calc(min(48px,9.8vw) / -2);min-height:0;padding:0;border-radius:50%;font-size:22px;border:2px solid rgba(255,255,255,.3);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:pop .35s cubic-bezier(.2,1.4,.4,1) both;touch-action:manipulation}
 .app span{display:none;position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 1px 4px #000}
-.rclose{width:52px;height:52px;margin:-26px 0 0 -26px;font-size:22px}
+.rclose{font-size:22px}
 .app.hover{transform:scale(1.18);border-color:#fff;z-index:2}.app.hover span{display:block;font-size:15px;background:rgba(0,0,0,.7);padding:3px 8px;border-radius:8px}
 @keyframes pop{from{transform:scale(0);opacity:0}}
 .kout{min-height:60px;background:rgba(0,0,0,.45);border-radius:14px;padding:14px 18px;font-size:26px;margin-bottom:10px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
@@ -137,11 +137,11 @@ body.vr #world{opacity:1 !important;visibility:visible !important;pointer-events
 body.vr #hud{opacity:1 !important;right:50%;overflow:hidden;z-index:23}
 body.vr #ring,body.vr #toast,#vrStage .eye #ring{visibility:visible}
 /* أيقونات واضحة */
-body.vr #ring::before,#vrStage .eye #ring::before{content:"";position:absolute;left:-122px;top:-122px;width:244px;height:244px;border-radius:50%;background:rgba(0,0,0,.72)}
+body.vr #ring::before,#vrStage .eye #ring::before{content:"";position:absolute;left:-147px;top:-40px;width:294px;height:80px;border-radius:20px;background:rgba(0,0,0,.72)}
 body.vr .app,#vrStage .app{border:3px solid #fff;box-shadow:none;animation:none;text-shadow:0 2px 3px #000}
 body.vr:has(#ring:not([hidden])) #vrHud .vbtns{display:none}
-body.vr #ring,#vrStage #ring{--rk:.76}
-body.vr .app,#vrStage .app{width:36px;height:36px;margin:-18px 0 0 -18px;font-size:17px;border-width:2px}
+body.vr #ring,#vrStage #ring{--gx:32px;--gy:38px}
+body.vr .app,#vrStage .app{width:30px;height:30px;margin:-15px 0 0 -15px;font-size:15px;border-width:2px}
 #padCur{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000;pointer-events:none;z-index:9}
 #padCur[hidden]{display:none}
 #padCur.hot{border-color:#5ee0ff}
@@ -752,18 +752,19 @@ const APPS = [
 ];
 const ringEl = $('#ring');
 ringEl.innerHTML = APPS.map(([n, ic, c, a, u], i) => {
-  const ang = -Math.PI / 2 + i * Math.PI * 2 / APPS.length, R = 128;
-  return `<button class="app" data-act="${a}" ${u ? `data-u="${u}"` : ''} style="left:calc(${(Math.cos(ang) * R).toFixed(1)}px * var(--rk, 1));top:calc(${(Math.sin(ang) * R).toFixed(1)}px * var(--rk, 1));background:${c};animation-delay:${i * 18}ms">${ic}<span>${n}</span></button>`;
-}).join('') + `<button class="app rclose" data-act="ringClose" style="left:0;top:0;background:rgba(0,0,0,.55)">✕<span>Close</span></button>`;
+  const col = i % 9 - (i < 9 ? 4 : 3.5), row = i < 9 ? -.5 : .5; // سطرين: 9 فوق والباقي تحت
+  return `<button class="app" data-act="${a}" ${u ? `data-u="${u}"` : ''} style="left:calc(${col} * var(--gx));top:calc(${row} * var(--gy));background:${c};animation-delay:${i * 18}ms">${ic}<span>${n}</span></button>`;
+}).join('') + `<button class="app rclose" data-act="ringClose" style="left:calc(3.5 * var(--gx));top:calc(.5 * var(--gy));background:rgba(0,0,0,.55)">✕<span>Close</span></button>`;
 function showRing(x, y){
   ringOn = true; ringKeep = 3.5; ringEl.hidden = false;
   ringAt(x, y, 1);
 }
 function hideRing(){ ringOn = false; ringEl.hidden = true; }
 function ringAt(x, y, k = .35){
-  const R = document.body.classList.contains('vr') ? 122 : Math.min(160, W * .35);
-  x = Math.min(Math.max(x, R), W - R);
-  y = Math.min(Math.max(y, R + 40), H - R - 20);
+  const vr = document.body.classList.contains('vr');
+  const rx = vr ? 148 : Math.min(58, W * .108) * 4.5, ry = vr ? 40 : 60;
+  x = Math.min(Math.max(x, rx), W - rx);
+  y = Math.min(Math.max(y, ry + 40), H - ry - 20);
   ringX += (x - ringX) * k; ringY += (y - ringY) * k;
   ringEl.style.transform = `translate(${ringX}px,${ringY}px)`;
 }
@@ -930,7 +931,7 @@ async function loadHands(st){
   const {FilesetResolver, HandLandmarker} = await import(base + '/vision_bundle.mjs');
   const files = await FilesetResolver.forVisionTasks(base + '/wasm');
   const opts = d => ({baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d},
-    runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minTrackingConfidence: .5});
+    runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .6, minHandPresenceConfidence: .5, minTrackingConfidence: .5});
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
   try { hl = await withTimeout(HandLandmarker.createFromOptions(files, opts('GPU')), 6000); }
   catch { st('GPU busy or slow, switching to CPU…'); hl = await HandLandmarker.createFromOptions(files, opts('CPU')); }
@@ -943,6 +944,13 @@ function track(now){
   try { res = hl.detectForVideo(cam, now); frames++; } catch {}
 }
 let pinching = false, hoverEl = null, pend = null;
+// One Euro filter: ثابت وأنت واقف، وسريع وأنت بتتحرك
+const euro = () => { let x, d = 0; const a = (c, dt) => 1 / (1 + 1 / (6.283 * c * dt));
+  return { reset(){ x = undefined; d = 0; }, run(v, dt){ if (x === undefined) return x = v;
+    d += a(1, dt) * ((v - x) / dt - d); return x += a(1.3 + .012 * Math.abs(d), dt) * (v - x); } }; };
+const fx1 = euro(), fy1 = euro();
+let lostT = 0, onT = 0, offT = 0, pointMix = 0;
+const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 let palmT = 0, palmLock = false, fistT = 0;
 let dwellEl = null, dwellT = 0, dwellDone = null;
 const dwellNeed = () => hoverEl && hoverEl.classList.contains('key') ? .38 : hoverEl && hoverEl.classList.contains('app') ? .4 : .55;
@@ -1067,27 +1075,38 @@ function handle(dt){
   const hd = (res && (res.handednesses || res.handedness)) || [];
   const hands = ((res && res.landmarks) || []).map((lm, i) => {
     const P = lm.map(toScr), n = hd[i] && hd[i][0] && hd[i][0].categoryName;
+    P.w = res.worldLandmarks && res.worldLandmarks[i];
     P.side = n ? (((n === 'Left') !== swapLR) ? 'L' : 'R') : '?'; return P;
   });
   hands.sort((a, b) => (b.side === handCfg.pointer) - (a.side === handCfg.pointer));
   sides = hands.map(h => h.side).sort().join('+');
   if (!hands.length){
-    if (pinching) pinchEnd(); cur.on = false; palmT = 0; palmLock = false; dwellT = 0; setHover(null); sides = '';
+    lostT += dt;
+    if (lostT < .25 && cur.on) return []; // اختفاء لحظي: لا تفلت الشاشة
+    if (pinching) pinchEnd(); onT = offT = 0; cur.on = false; palmT = 0; palmLock = false; dwellT = 0; setHover(null); sides = '';
     if (ringOn){ ringKeep -= dt; if (ringKeep <= 0) hideRing(); }
     for (const o of panels) o.element.classList.remove('aim');
     return [];
   }
   if (showSkel) hands.forEach(P => drawHand(P, dist(P[0], P[9])));
-  const P = hands[0], size = dist(P[0], P[9]) || 1, pd = dist(P[4], P[8]) / size;
+  const P = hands[0], size = dist(P[0], P[9]) || 1;
+  lostT = 0;
+  // القرصة بتنحسب بالأبعاد الثلاثة حتى تشتغل لو الإيد مايلة
+  const pd = P.w ? dist3(P.w[4], P.w[8]) / (dist3(P.w[0], P.w[9]) || 1) : dist(P[4], P[8]) / size;
   const ext = (t, p) => dist(P[0], P[t]) > dist(P[0], P[p]) * 1.12;
   const pointing = ext(8, 6) && !ext(12, 10) && !ext(16, 14) && pd > .42;
 
-  const tx = pointing ? P[8][0] : (P[4][0] + P[8][0]) / 2, ty = pointing ? P[8][1] : (P[4][1] + P[8][1]) / 2;
-  if (!cur.on){ cur.x = tx; cur.y = ty; cur.on = true; }
-  const k = pinching ? .4 : .55; cur.x += (tx - cur.x) * k; cur.y += (ty - cur.y) * k;
+  pointMix += ((pointing ? 1 : 0) - pointMix) * Math.min(1, dt * 14); // بدون قفزة بين التأشير والقرصة
+  const mx = (P[4][0] + P[8][0]) / 2, my = (P[4][1] + P[8][1]) / 2;
+  const tx = mx + (P[8][0] - mx) * pointMix, ty = my + (P[8][1] - my) * pointMix;
+  if (!cur.on){ fx1.reset(); fy1.reset(); cur.on = true; }
+  const step = Math.max(.001, Math.min(dt, .1));
+  cur.x = fx1.run(tx, step); cur.y = fy1.run(ty, step);
 
-  if (!pinching && pd < .33) pinchStart(size);
-  else if (pinching && pd > .5) pinchEnd();
+  onT = !pinching && pd < .34 ? onT + dt : 0;
+  offT = pinching && pd > .52 ? offT + dt : 0;
+  if (onT > .035){ onT = 0; pinchStart(size); }
+  else if (offT > .08){ offT = 0; pinchEnd(); }
   if (pend && !drag && (dist([cur.x, cur.y], [pend.x, pend.y]) > 18 || performance.now() - pend.t > 250)) startDrag('panel', pend.o, pend.x, pend.y);
   if (pinching && stroke){
     const np = stroke.panel ? onPanel(stroke.panel, cur.x, cur.y) : penPoint(cur.x, cur.y, size);
